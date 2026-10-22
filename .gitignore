@@ -1,0 +1,39 @@
+# Android and Gradle
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+*.apks
+# Keys and credentials
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+key.properties
+signing.properties
+.env
+.env.*
+!*.env.example
+# Financial and personal user data
+*.db
+*.sqlite
+*.sqlite3
+*.backup
+*.bak
+backups/
+exports/
+private/
+secrets/
+*.hbk
+*.hbackup
+# Python temporary files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
