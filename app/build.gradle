@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.shadow.haushaltsbuch'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.shadow.haushaltsbuch.plus'
+        minSdk 24
+        targetSdk 28
+        versionCode 4
+        versionName '4.0'
+    }
+}
