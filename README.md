@@ -1,31 +1,17 @@
-# Haushaltsbuch – Offline-Finanzassistent (Android)
+# Haushaltsbuch – Android-Prototyp
 
-Android-Prototyp für die lokale Haushaltsverwaltung. Der sichtbare App-Name bleibt **Haushaltsbuch**.
+**Status: unvollständiger Quellcode-Upload.** Dieses Repository enthält bislang das Android-Projektgerüst und die Konfiguration. Die eigentlichen lokalen WebView-Assets (`app/src/main/assets/index.html`, `assistant.js`), weitere Skripte, Tests und App-Icons fehlen noch. Damit ist das Projekt noch **nicht baubar**.
 
-## Funktionen
-- Einnahmen, Ausgaben, Kategorien und Konten mit Umbuchungen
-- Fixkosten und fixe Einnahmen mit unterschiedlichen Gültigkeitszeiträumen
-- Offline-Finanzassistent mit regelbasierter Frageerkennung
-- Lokale Analysen, Monats- und Jahresübersichten
-- Manuelle Sicherung und Wiederherstellung
+Die vollständige bereinigte Quellcode-Archivdatei wurde dem Nutzer separat im Chat bereitgestellt. Zum Vervollständigen das Archiv entpacken und die fehlenden Quelldateien einchecken; **keine** privaten Signaturschlüssel oder Finanzdaten hinzufügen.
 
-## Sicherheitsstand und Einschränkungen
-**Prototyp – nicht für Bank-Zugangsdaten geeignet.**
-- Der Assistent enthält **noch kein generatives Offline-Sprachmodell**.
-- Es gibt **noch keine automatische verschlüsselte Hintergrundsicherung**.
-- Finanzdaten liegen gegenwärtig im WebView-localStorage statt in einer zusätzlich verschlüsselten Datenbank.
-- Keine automatische Bankanbindung; keine Internetberechtigung benötigt.
-- Die vorhandene Test-APK ist nicht für einen Play-Store-Release qualifiziert.
+## Umfang des Prototyps (aus vollständigem Archiv)
+- Offline-Einnahmen, -Ausgaben, Kategorien, Konten und Umbuchungen
+- Jahres- und Monats-Fixbeträge
+- Regelbasierter Finanz-Chat (noch **kein** generatives LLM)
+- Manuelle Datensicherung; **keine** fertige automatische verschlüsselte Hintergrundsicherung
 
-## Quellcode und Builds
-Der Android-WebView-Prototyp enthält ein Android-/Gradle-Gerüst, eine HTML-/JavaScript-Oberfläche sowie Tests und alternative Build-Skripte. Ein regulärer Android-SDK-Build ist auf einem Entwicklerrechner zu testen.
+## Sicherheit
+**Nicht für echte Online-Banking-Zugangsdaten verwenden.** Die App nutzt WebView-localStorage ohne zusätzliche Datenbankverschlüsselung. Android-SDK-Build und Installation auf echten Geräten sind noch nicht verifiziert. Die Ziel-API muss vor einer Veröffentlichung aktualisiert werden.
 
-**Wichtig:** Das private Signaturzertifikat aus den bisherigen Test-APKs ist nicht im Repository und darf nicht eingecheckt werden. Ohne Originalzertifikat ist ein direktes APK-Update nicht möglich.
-
-## Geplant
-1. Native verschlüsselte Datenhaltung (Room/SQLCipher, Android Keystore)
-2. Verschlüsselte automatische lokale Backups mit WorkManager
-3. Ein lokales KI-Sprachmodell mit prüfbaren Finanzabfragen
-4. Gerätetests, Datenmigration, aktuelle Android-Ziel-API
-
-Quelle: von ChatGPT erstelltes Projekt; Stand Oktober 2026.
+## Projekt
+Paketkennung: `com.shadow.haushaltsbuch.plus`; sichtbarer Name immer **Haushaltsbuch**. Keine Internet-Berechtigung. Das ursprüngliche APK-Signaturzertifikat ist absichtlich nicht enthalten.
