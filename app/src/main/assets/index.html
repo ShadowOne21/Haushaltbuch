@@ -19,7 +19,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 .chat-row{display:flex;gap:7px;align-items:stretch}.chat-row input{flex:1}.chat-row button{flex:none}
 .ai-status{font-size:12px;border-left:3px solid #759c83;background:#ecf5ee;border-radius:8px;padding:11px 12px;line-height:1.5;margin:12px 0}
 .entry-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin:12px 0 8px}.entry-filters .field:first-child{grid-column:1/-1}.entry-filters input,.entry-filters select{font-size:13px;padding:9px}.entry-filters label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}#entryFilterCount{padding:3px 0 7px}.nav-7 button{font-size:9px}.nav-7 .ico{font-size:19px}
-</style></head><body>
+.category-value{text-align:right;flex-shrink:0}.category-value button{display:block;margin-left:auto}.category-detail-total{padding:11px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px;margin:12px 0 5px}</style></head><body>
 <header class="bar"><small>Mein Haushalt · Offline · Alle Jahre</small><h1><img class="brandicon" src="app_icon.png" alt="">Haushaltsbuch</h1></header>
 <div id="errorMessage"></div><main class="app">
 <section id="pg-overview" class="page active">
@@ -176,10 +176,47 @@ function categoriesFor(y,m){const totals={};for(const f of fixedForMonth('expens
 function annual(y){const mx=MONTHS.map((_,i)=>metric(y,i));return {metrics:mx,inc:mx.reduce((s,x)=>s+x.inc,0),exp:mx.reduce((s,x)=>s+x.exp,0),net:mx.reduce((s,x)=>s+x.net,0)}}
 function annualCats(y){const totals={};for(let m=0;m<12;m++)for(const [cat,v] of categoriesFor(y,m))totals[cat]=(totals[cat]||0)+v;return Object.entries(totals).sort((a,b)=>b[1]-a[1]).filter(([,v])=>Math.abs(v)>0.001)}
 function tiles(arr){return arr.map(([label,value,theme])=>`<div class="tile ${theme||''}"><div class="label">${esc(label)}</div><div class="val">${euro(value)}</div></div>`).join('')}
-function categoryView(items,total){if(!items.length)return '<div class="empty">Keine Ausgaben erfasst.</div>';const mx=Math.max(1,...items.map(([,v])=>v));return '<div class="list">'+items.map(([cat,val])=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(cat)}</div><div class="barline"><span style="width:${Math.min(100,Math.max(0,val/mx*100))}%"></span></div></div><div style="text-align:right"><div class="amount">${euro(val)}</div><div class="minor">${total>0?Math.round(val/total*100):0} %</div></div></div>`).join('')+'</div>'}
+function categoryView(items,total,period='year'){
+ if(!items.length)return '<div class="empty">Keine Ausgaben erfasst.</div>';
+ const mx=Math.max(1,...items.map(([,v])=>v));
+ return '<div class="list">'+items.map(([cat,val])=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(cat)}</div><div class="barline"><span style="width:${Math.min(100,Math.max(0,val/mx*100))}%"></span></div></div><div class="category-value"><div class="amount">${euro(val)}</div><div class="minor">${total>0?Math.round(val/total*100):0} %</div><button class="btn ghost small" type="button" data-category-detail="${esc(encodeURIComponent(cat))}" data-category-period="${period}" data-category-year="${year}" data-category-month="${selectedMonth}" aria-label="Ausgaben der Kategorie ${esc(cat)} ansehen">Details ›</button></div></div>`).join('')+'</div>';
+}
+function categoryBreakdown(category,viewYear,viewMonth=null){
+ const rows=[];
+ const months=viewMonth===null?MONTHS.map((_,i)=>i):[viewMonth];
+ for(const m of months){
+  for(const f of fixedForMonth('expense',viewYear,m)){
+   if((f.category||'Sonstiges')!==category)continue;
+   rows.push({date:`${viewYear}-${String(m+1).padStart(2,'0')}-01`,label:f.name||'Fixkosten',detail:'Geplante Fixkosten · '+MONTHS[m],amount:num(f.amount)});
+  }
+  for(const e of monthEntries(viewYear,m)){
+   if(!reportItem(e)||!['expense','refund'].includes(e.type)||(e.category||'Sonstiges')!==category)continue;
+   rows.push({date:e.date,label:e.description||e.subcategory||category,detail:(e.type==='refund'?'Rückerstattung':'Ausgabe')+' · '+e.date.split('-').reverse().join('.'),amount:(e.type==='refund'?-1:1)*num(e.amount)});
+  }
+ }
+ return rows.sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label,'de'));
+}
+function openCategoryBreakdown(category,viewYear,viewMonth=null){
+ if(!validYear(viewYear)||viewMonth!==null&&(!Number.isInteger(viewMonth)||viewMonth<0||viewMonth>11))return;
+ const rows=categoryBreakdown(category,viewYear,viewMonth);
+ const total=money(rows.reduce((sum,item)=>sum+item.amount,0));
+ const label=viewMonth===null?String(viewYear):MONTHS[viewMonth]+' '+viewYear;
+ const lines=rows.length?'<div class="list">'+rows.map(item=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(item.label)}</div><div class="minor">${esc(item.detail)}</div></div><span class="amount ${item.amount<0?'negative':''}">${item.amount<0?'−':''}${euro(Math.abs(item.amount))}</span></div>`).join('')+'</div>':'<div class="empty">Keine Beiträge erfasst.</div>';
+ modal(`<h2>${esc(category)} · ${esc(label)}</h2><p class="sub">Einzelne Ausgaben, Rückerstattungen und geplante Fixbeträge dieser Kategorie. Kontoumbuchungen sind ausgeschlossen.</p><div class="category-detail-total">Nettobetrag: <strong>${euro(total)}</strong></div>${lines}<div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Schließen</button></div>`);
+}
+function handleCategoryClick(event){
+ const button=event.target.closest('[data-category-detail]');
+ if(!button)return;
+ let category;
+ try{category=decodeURIComponent(button.dataset.categoryDetail)}catch(_){return}
+ const viewYear=Number(button.dataset.categoryYear);
+ const viewMonth=button.dataset.categoryPeriod==='month'?Number(button.dataset.categoryMonth):null;
+ openCategoryBreakdown(category,viewYear,viewMonth);
+}
+document.addEventListener('click',handleCategoryClick);
 function yearControls(){for(const id of ['yearInput','monthYearInput','fixedYearInput']){const el=$(id);if(el)el.value=year}const el=$('monthSelect');el.innerHTML=opts(MONTHS.map((m,i)=>i),selectedMonth);Array.from(el.options).forEach((o,i)=>o.textContent=MONTHS[i]);}
-function renderOverview(){yearControls();let a=annual(year);$('overviewCards').innerHTML=tiles([['Jahreseinnahmen',a.inc,'green'],['Jahresausgaben',a.exp,'red'],['Jahressaldo',a.net,'blue'],['Fixkosten Ø / Monat',fixedYearSum('expense',year)/12,'gold']]);$('yearTable').innerHTML='<div><span>Monat</span><span>Ein</span><span>Aus</span><span>Saldo</span></div>'+MONTHS.map((name,i)=>{const m=a.metrics[i];return `<div><span>${name.slice(0,3)}</span><span>${Math.round(m.inc).toLocaleString('de-DE')}</span><span>${Math.round(m.exp).toLocaleString('de-DE')}</span><span class="${m.net<0?'danger':'success'}">${Math.round(m.net).toLocaleString('de-DE')}</span></div>`}).join('');let cats=annualCats(year);$('annualCategories').innerHTML=categoryView(cats,a.exp);}
-function renderMonth(){yearControls();let m=metric(year,selectedMonth);$('monthCards').innerHTML=tiles([['Einnahmen',m.inc,'green'],['Ausgaben',m.exp,'red'],['Saldo',m.net,'blue'],['Fixkosten',m.fe,'gold']]);$('monthBreakdown').innerHTML=[['Fixe Einnahmen',m.fi],['Weitere Einnahmen',m.extraInc],['Fixkosten',m.fe],['Weitere Ausgaben (netto)',m.extraExp]].map(([t,v])=>`<div class="item"><span class="main">${t}</span><strong>${euro(v)}</strong></div>`).join('');$('monthCategories').innerHTML=categoryView(categoriesFor(year,selectedMonth),m.exp);
+function renderOverview(){yearControls();let a=annual(year);$('overviewCards').innerHTML=tiles([['Jahreseinnahmen',a.inc,'green'],['Jahresausgaben',a.exp,'red'],['Jahressaldo',a.net,'blue'],['Fixkosten Ø / Monat',fixedYearSum('expense',year)/12,'gold']]);$('yearTable').innerHTML='<div><span>Monat</span><span>Ein</span><span>Aus</span><span>Saldo</span></div>'+MONTHS.map((name,i)=>{const m=a.metrics[i];return `<div><span>${name.slice(0,3)}</span><span>${Math.round(m.inc).toLocaleString('de-DE')}</span><span>${Math.round(m.exp).toLocaleString('de-DE')}</span><span class="${m.net<0?'danger':'success'}">${Math.round(m.net).toLocaleString('de-DE')}</span></div>`}).join('');let cats=annualCats(year);$('annualCategories').innerHTML=categoryView(cats,a.exp,'year');}
+function renderMonth(){yearControls();let m=metric(year,selectedMonth);$('monthCards').innerHTML=tiles([['Einnahmen',m.inc,'green'],['Ausgaben',m.exp,'red'],['Saldo',m.net,'blue'],['Fixkosten',m.fe,'gold']]);$('monthBreakdown').innerHTML=[['Fixe Einnahmen',m.fi],['Weitere Einnahmen',m.extraInc],['Fixkosten',m.fe],['Weitere Ausgaben (netto)',m.extraExp]].map(([t,v])=>`<div class="item"><span class="main">${t}</span><strong>${euro(v)}</strong></div>`).join('');$('monthCategories').innerHTML=categoryView(categoriesFor(year,selectedMonth),m.exp,'month');
  let allEntries=monthEntries(year,selectedMonth).slice().sort((a,b)=>b.date.localeCompare(a.date));
  const categories=[...new Set(allEntries.map(e=>e.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
  const categorySelect=$('entryCategoryFilter'), oldCategory=categorySelect.value;

@@ -66,6 +66,23 @@ class FinanceRegressionTests(unittest.TestCase):
                 page.locator('#aiInput').fill('Wie hoch waren meine Fixkosten 2026?')
                 page.locator('#aiForm button').click()
                 self.assertIn('8.100,00',page.locator('.chat-assistant').last.inner_text())
+                # Drill down from annual category totals to included fixed costs.
+                page.locator('#nav [data-page="overview"]').click()
+                page.evaluate('chooseYear(2026)')
+                page.locator('#annualCategories [data-category-detail="Wohnen"]').click()
+                detail=page.locator('#sheet').inner_text()
+                self.assertIn('8.100,00',detail)
+                self.assertIn('Geplante Fixkosten',detail)
+                page.locator('#sheet button').last.click()
+                # A refund offsets the category's actual expense; transfers do not count.
+                page.locator('#nav [data-page="month"]').click()
+                page.evaluate('selectedMonth=6;renderMonth()')
+                page.locator('#monthCategories [data-category-detail="Auto"]').click()
+                detail=page.locator('#sheet').inner_text()
+                self.assertIn('60,00',detail)
+                self.assertIn('Rückerstattung',detail)
+                self.assertIn('80,00',detail)
+                self.assertIn('20,00',detail)
                 self.assertEqual(requests,[])
                 self.assertEqual(errors,[])
             finally:
