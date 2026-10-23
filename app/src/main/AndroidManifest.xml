@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.shadow.haushaltsbuch.plus">
-    <application android:label="Haushaltsbuch" android:icon="@drawable/ic_launcher" android:allowBackup="false">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.shadow.haushaltsbuch.plus"
+    android:versionCode="2"
+    android:versionName="2.0">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="28" />
+    <application android:label="Haushaltsbuch 2" android:icon="@drawable/ic_launcher" android:allowBackup="false">
         <activity android:name="com.shadow.haushaltsbuch.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

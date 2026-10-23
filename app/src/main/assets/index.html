@@ -1,0 +1,258 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173d31"><title>Haushaltsbuch</title><style>
+:root{--bg:#f4f7f5;--white:#fff;--ink:#172a22;--muted:#67766f;--green:#205842;--green2:#e8f2e9;--red:#bd4842;--red2:#faecea;--line:#dfe8e0;--gold:#fbefd8}*{box-sizing:border-box}html{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}body{margin:0;padding:0 0 calc(77px + env(safe-area-inset-bottom))}.bar{position:sticky;top:0;z-index:10;background:#173d31;color:#fff;padding:16px 18px 12px;box-shadow:0 3px 15px #203c3222}.bar small{display:block;font-size:11px;opacity:.82;letter-spacing:.07em;text-transform:uppercase}.bar h1{font-size:21px;letter-spacing:-.4px;margin:2px 0 0}.app{max-width:880px;margin:0 auto;padding:16px 14px}.page{display:none}.page.active{display:block}.stack{display:grid;gap:12px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.tile{padding:13px 13px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;min-width:0;box-shadow:0 2px 5px #15291b08}.tile .label{font-size:11px;color:var(--muted);line-height:1.3}.tile .val{font-size:clamp(18px,5.2vw,27px);font-weight:780;line-height:1.25;margin-top:7px;white-space:nowrap;letter-spacing:-.7px}.tile.green{background:#edf6eb}.tile.red{background:#fff0ed}.tile.red .val{color:var(--red)}.tile.blue{background:#edf3f5}.tile.gold{background:var(--gold)}.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #112a1910}.panel h2{font-size:16px;margin:0 0 13px;line-height:1.2}.panel h3{font-size:14px;margin:0 0 10px}.sub{color:var(--muted);font-size:12px;line-height:1.45}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.gap{gap:8px}.muted{color:var(--muted)}.tiny{font-size:11px}.list{display:grid;gap:0}.item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #edf1ee}.item:first-child{border:0}.item .main{font-size:13px;font-weight:650;line-height:1.35}.item .minor{font-size:11px;color:var(--muted);margin-top:4px}.amount{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px;font-weight:750}.amount.negative{color:var(--red)}.barline{height:5px;background:#edf1ed;border-radius:20px;margin:7px 0 0;overflow:hidden}.barline>span{display:block;height:100%;background:#599378;border-radius:20px}button,input,select,textarea{font:inherit}button{border:0;cursor:pointer}button:disabled{opacity:.35;cursor:default}.btn{background:var(--green);color:#fff;font-weight:650;border-radius:11px;padding:12px 14px;min-height:43px}.btn.secondary{background:#e7efeb;color:#184c38}.btn.danger{background:#f9e6e2;color:#a22e29}.btn.ghost{background:none;color:var(--green);padding:8px;font-size:13px;font-weight:650}.btn.small{min-height:34px;padding:7px 9px;font-size:12px;border-radius:8px}.full{width:100%}.toolrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}.toolrow label{font-size:12px;color:var(--muted)}select,input,textarea{background:#fff;border:1px solid #cedbd2;border-radius:11px;padding:11px;width:100%;min-width:0;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #6da78b66;border-color:#459377}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.formgrid .span2{grid-column:span 2}.field>label{display:block;font-size:12px;font-weight:620;margin:0 0 6px}.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{display:inline-flex;padding:5px 9px;border-radius:7px;background:#edf3ee;color:#315543;font-size:11px;font-weight:600}.pill{display:inline-flex;padding:6px 8px;background:#eef4ef;border-radius:8px;font-size:11px;color:var(--green)}.seg{display:flex;gap:5px;padding:4px;background:#e8efea;border-radius:11px}.seg button{flex:1;padding:9px 5px;background:transparent;border-radius:8px;font-size:12px;font-weight:700;color:#577061}.seg button.sel{background:#fff;color:var(--green);box-shadow:0 1px 5px #142b2015}.bottom{position:fixed;z-index:20;bottom:0;left:0;right:0;display:flex;align-items:stretch;background:#fff;border-top:1px solid var(--line);padding:5px 2px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -3px 15px #17312118}.bottom button{background:none;flex:1;min-width:0;font-size:10px;font-weight:600;color:#708178;padding:3px 0 2px;display:flex;flex-direction:column;align-items:center;gap:3px}.bottom button.selected{color:#1e6649}.bottom .ico{font-size:21px;line-height:26px}.empty{padding:24px 12px;text-align:center;color:#7a8880;font-size:13px}.danger-text{color:var(--red)}.info{background:#eef6f0;padding:10px 12px;border-radius:11px;color:#466354;font-size:12px;line-height:1.5;margin:12px 0}.detail-row{font-size:12px;display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 0;border-bottom:1px solid #e8ede8}.detail-row:last-child{border:0}.mini-menu{background:none;font-size:20px;color:#60776a;padding:5px;line-height:1}.modal{position:fixed;z-index:100;inset:0;background:#0c1c14aa;display:flex;align-items:end;justify-content:center}.sheet{width:100%;max-width:640px;background:#fff;border-radius:19px 19px 0 0;padding:18px 17px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}.sheet h2{margin:0 0 17px;font-size:18px}.sheet .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.backdropHide{display:none}.toast{position:fixed;bottom:95px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#173d31;color:#fff;border-radius:25px;box-shadow:0 5px 22px #081d1660;font-size:13px;z-index:150;display:none;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}.rowtable .detail-row .right{font-variant-numeric:tabular-nums;font-weight:700}.sr-only{position:absolute;left:-10000px}.dash-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.dash-head select{width:auto;min-width:110px;padding:8px}.year-list{display:grid;gap:0}.year-list>div{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;align-items:center;gap:5px;padding:9px 2px;font-size:12px;border-top:1px solid #eef0ee}.year-list>div:first-child{font-weight:750;border-bottom:2px solid #dfebe2;background:#f2f6f2}.year-list>div span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.bold{font-weight:750}.danger{color:var(--red)}.success{color:#17744c}.disabled-note{color:#9ba8a1}#errorMessage{display:none;background:#ffe6db;color:#732a1b;padding:10px;margin:9px;border-radius:10px;font-size:12px}@media(min-width:720px){.app{padding:22px}.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.bottom{left:50%;transform:translateX(-50%);max-width:880px;border-left:1px solid var(--line);border-right:1px solid var(--line)}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.year-actions{display:flex;align-items:center;gap:6px}.year-actions input{width:91px;padding:8px 7px;font-weight:700;font-size:13px;text-align:center}.year-actions button{padding:7px 10px;background:#e5efe9;border-radius:9px;color:#164d38;font-size:16px;font-weight:800}
+.notice{background:#fff6dc;border-left:3px solid #c29544;padding:10px 12px;color:#675426;font-size:12px;border-radius:9px;line-height:1.5;margin:13px 0}
+.nav-6 button{font-size:9px}.nav-6 .ico{font-size:20px}
+.field.checkboxline{display:flex;gap:9px;align-items:flex-start}.checkboxline input{width:19px;height:19px;flex-shrink:0}.checkboxline label{font-size:12px;line-height:1.4}
+#txTransferRow{display:none;grid-template-columns:1fr 1fr;gap:10px}#txFixedRow{display:block}#txAccountRow{display:block}
+.accountActions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}.accountActions button{flex:1;min-width:130px}
+img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical-align:middle;margin-right:8px}
+@media(max-width:370px){.cards .val{font-size:17px}.year-actions input{width:75px}.nav-6 button{font-size:8px}}
+
+.assistant-chip{background:#e5f0e9;color:#19553b;border:1px solid #c9e0d1;border-radius:100px;padding:8px 10px;font-size:12px;font-weight:600;white-space:normal;text-align:left}
+.chat-messages{display:grid;gap:12px;max-height:58vh;overflow-y:auto;padding:3px 0 14px}
+.chat-bubble{padding:12px 14px;border-radius:14px;max-width:94%;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-user{justify-self:end;background:#dcf1e1;color:#183926;border-bottom-right-radius:4px}
+.chat-assistant{justify-self:start;background:#f3f5f5;color:#1e312a;border:1px solid #dfe7e0;border-bottom-left-radius:4px}
+.chat-caption{font-size:11px;color:#6e7d73;margin:7px 0 0}
+.chat-row{display:flex;gap:7px;align-items:stretch}.chat-row input{flex:1}.chat-row button{flex:none}
+.ai-status{font-size:12px;border-left:3px solid #759c83;background:#ecf5ee;border-radius:8px;padding:11px 12px;line-height:1.5;margin:12px 0}
+.nav-7 button{font-size:9px}.nav-7 .ico{font-size:19px}
+</style></head><body>
+<header class="bar"><small>Mein Haushalt · Offline · Alle Jahre</small><h1><img class="brandicon" src="app_icon.png" alt="">Haushaltsbuch</h1></header>
+<div id="errorMessage"></div><main class="app">
+<section id="pg-overview" class="page active">
+ <div class="dash-head"><h2 style="font-size:19px;margin:0">Jahresübersicht</h2><div class="year-actions"><button onclick="chooseYear(year-1)" aria-label="Vorjahr">‹</button><input type="number" id="yearInput" min="1900" max="9999" aria-label="Jahr auswählen"><button onclick="chooseYear(year+1)" aria-label="Nächstes Jahr">›</button></div></div>
+ <div id="overviewCards" class="cards"></div>
+ <div class="panel"><h2>Monate im Vergleich</h2><div class="year-list" id="yearTable"></div></div>
+ <div class="panel"><h2>Ausgaben nach Kategorie</h2><p class="sub">Fixe und variable Ausgaben des gewählten Jahres. Fixe Beträge sind geplante Monatswerte.</p><div id="annualCategories"></div></div>
+</section>
+<section id="pg-month" class="page">
+ <div class="dash-head"><h2 style="font-size:19px;margin:0">Monat</h2><div class="row gap"><select id="monthSelect" aria-label="Monat wählen"></select><input type="number" id="monthYearInput" min="1900" max="9999" aria-label="Jahr wählen" style="width:87px;padding:7px"></div></div>
+ <div class="cards" id="monthCards"></div>
+ <div class="panel"><h2>Zusammensetzung</h2><div class="list" id="monthBreakdown"></div><p class="sub">Fixbeträge werden als Monatsplanung berücksichtigt, unabhängig von tatsächlichen Kontobuchungen.</p></div>
+ <div class="panel"><h2>Ausgaben nach Kategorie</h2><div id="monthCategories"></div></div>
+ <div class="panel"><div class="row"><h2>Einträge und Umbuchungen</h2><button class="btn secondary small" onclick="clearTx();navigate('add')">+ Neu</button></div><div id="monthEntries"></div></div>
+</section>
+<section id="pg-add" class="page">
+ <h2 style="font-size:19px;margin:3px 0 14px">Eintrag erfassen</h2>
+ <form id="txForm" class="panel"><div class="seg" id="txTypeSeg"><button type="button" class="sel" data-type="expense">Ausgabe</button><button type="button" data-type="income">Einnahme</button><button type="button" data-type="refund">Erstattung</button><button type="button" data-type="transfer">Umbuchung</button></div>
+ <div class="formgrid" style="margin-top:15px">
+  <div class="field"><label for="txDate">Datum</label><input type="date" id="txDate" required></div>
+  <div class="field"><label for="txAmount">Betrag (€)</label><input type="number" id="txAmount" min="0.01" step="0.01" inputmode="decimal" required></div>
+  <div id="txCategoryRow" class="field"><label for="txCategory">Kategorie</label><select id="txCategory"></select></div>
+  <div id="txSubcategoryRow" class="field"><label for="txSubcategory">Unterkategorie</label><select id="txSubcategory"></select></div>
+  <div id="txAccountRow" class="field span2"><label for="txAccount">Konto / Geldort (optional)</label><select id="txAccount"></select></div>
+  <div id="txTransferRow" class="span2"><div class="field"><label for="txFromAccount">Von</label><select id="txFromAccount"></select></div><div class="field"><label for="txToAccount">Nach</label><select id="txToAccount"></select></div></div>
+  <div class="field span2"><label for="txDescription">Bezeichnung (optional)</label><input id="txDescription" maxlength="120" placeholder="z. B. Lidl, Benzin, Geld abheben"></div>
+  <div id="txFixedRow" class="field span2 checkboxline"><input id="txFixedPaid" type="checkbox"><label for="txFixedPaid">Diese Zahlung ist bereits in den Fixbeträgen berücksichtigt. Nur den Kontostand ändern, nicht die Monatsauswertung.</label></div>
+  <div class="span2"><button class="btn full" id="saveTx" type="submit">Eintrag speichern</button></div>
+ </div></form>
+ <div class="info">Umbuchungen zwischen Bankkonto, Zuhause und Geldtasche sind keine Ausgaben. Wenn du eine Miete als tatsächliche Kontozahlung erfasst, markiere „bereits in den Fixbeträgen“.</div>
+</section>
+<section id="pg-fixed" class="page">
+ <div class="dash-head"><h2 style="font-size:19px;margin:0">Fixbeträge pro Jahr</h2><div class="year-actions"><button onclick="chooseYear(year-1)">‹</button><input type="number" id="fixedYearInput" min="1900" max="9999" aria-label="Jahr für Fixbeträge"><button onclick="chooseYear(year+1)">›</button></div></div>
+ <div class="cards" id="fixedCards"></div>
+ <button class="btn secondary full" style="margin-bottom:13px" onclick="copyPreviousYear()">Vorjahreswerte für dieses Jahr übernehmen</button>
+ <div class="panel"><div class="row"><h2>Fixkosten</h2><button class="btn secondary small" onclick="openFixed('expense')">+ Neu</button></div><div id="fixedExpenses"></div></div>
+ <div class="panel"><div class="row"><h2>Fixe Einnahmen</h2><button class="btn secondary small" onclick="openFixed('income')">+ Neu</button></div><div id="fixedIncome"></div></div>
+ <div class="info">Jeder Fixbetrag gilt nur für seinen angegebenen Monatsbereich im gewählten Jahr. Beispiel: Miete Januar–Juni 650 € und Juli–Dezember 700 €. Werte anderer Jahre bleiben unverändert.</div>
+</section>
+<section id="pg-accounts" class="page">
+ <h2 style="font-size:19px;margin:3px 0 14px">Bankkonten & Bargeld</h2>
+ <div id="accountCards" class="cards"></div>
+ <div class="accountActions"><button class="btn secondary" onclick="openAccount()">+ Konto / Geldort</button><button class="btn" onclick="newTransfer()">↔ Umbuchung</button></div>
+ <div class="panel"><h2>Deine Konten</h2><div id="accountList"></div></div>
+ <div class="panel"><h2>Letzte Umbuchungen</h2><div id="transferList"></div></div>
+ <div class="notice">Manuelle Verwaltung – keine Bankanbindung. Kontostände setzen sich aus Startbestand und zugeordneten Buchungen zusammen. Geplante Fixbeträge verändern den Kontostand nicht automatisch. Daten einschließlich IBAN sind lokal gespeichert, jedoch nicht separat verschlüsselt. Keine PIN, TAN oder Passwörter eingeben.</div>
+</section>
+<section id="pg-ai" class="page">
+ <div class="dash-head"><h2 style="font-size:19px;margin:0">Finanzassistent</h2><span class="pill">100 % offline</span></div>
+ <div class="ai-status"><strong>Lokaler Analyse-Chat (Testversion)</strong><br>Antworten aus deinen gespeicherten Finanzdaten. Keine Internetübertragung. Dieser Assistent nutzt eine lokale Frageerkennung und exakte Berechnungen – <strong>noch kein generatives KI-Sprachmodell</strong>.</div>
+ <div class="panel"><h2>Frage auswählen</h2><div id="aiSuggestions" class="tags">
+  <button class="assistant-chip" type="button" data-question="Wie viel habe ich dieses Jahr für Benzin ausgegeben?">⛽ Benzinkosten</button>
+  <button class="assistant-chip" type="button" data-question="Welche Kategorie war dieses Jahr am teuersten?">📊 Teuerste Kategorie</button>
+  <button class="assistant-chip" type="button" data-question="Wie hoch sind meine Fixkosten im Monat?">🏠 Fixkosten</button>
+  <button class="assistant-chip" type="button" data-question="Wie kann ich sparen?">💡 Spartipps</button>
+  <button class="assistant-chip" type="button" data-question="Wie viel Geld habe ich auf meinen Konten?">🏦 Kontostände</button>
+  <button class="assistant-chip" type="button" data-question="Prognose nächsten Monat">📅 Prognose</button>
+ </div></div>
+ <div class="panel"><div class="row"><h2>Chat</h2><button type="button" class="btn ghost small" onclick="clearChat()">Chat leeren</button></div>
+ <div class="chat-messages" id="aiMessages" role="log" aria-live="polite"></div>
+ <form id="aiForm" class="chat-row" autocomplete="off"><input id="aiInput" maxlength="350" placeholder="Frage zu deinen Finanzen …" aria-label="Deine Frage" required><button class="btn" type="submit">Senden</button></form>
+ <p class="chat-caption">Chatverlauf wird nur während dieser Sitzung angezeigt und nicht gespeichert. Die KI nimmt keine Änderungen an deinen Daten vor.</p>
+ </div>
+</section>
+<section id="pg-more" class="page">
+ <h2 style="font-size:19px;margin:3px 0 14px">Kategorien & Sicherung</h2>
+ <div class="panel"><h2>Kategorien</h2><div id="categoryCatalog"></div></div>
+ <div class="panel"><h2>Datensicherung</h2><p class="sub">Regelmäßig sichern, bevor du eine alte Version deinstallierst oder das Handy wechselst. Sicherungen enthalten auch deine Kontodaten.</p><div class="stack"><button class="btn secondary full" onclick="openBackup()">Sicherung anzeigen / kopieren</button><button class="btn secondary full" onclick="openImport()">Sicherung wiederherstellen</button><button class="btn secondary full" onclick="exportCSV()">CSV exportieren</button></div></div>
+ <div class="panel"><h2>Über diese App</h2><p class="sub">Offline-Haushaltsbuch, unbegrenzte Jahresauswahl, jährliche Fixbeträge, manuelle Bankkonten und Umbuchungen. Keine automatische Bankverbindung, keine Internetberechtigung. Lokaler Finanzassistent mit regelbasierter Spracherkennung; ein großes Offline-Sprachmodell ist noch nicht enthalten.</p></div>
+</section>
+</main>
+<nav class="bottom nav-7" id="nav"><button data-page="overview" class="selected"><span class="ico">⌂</span>Jahr</button><button data-page="month"><span class="ico">▦</span>Monat</button><button data-page="add"><span class="ico">＋</span>Eintrag</button><button data-page="fixed"><span class="ico">≡</span>Fixes</button><button data-page="accounts"><span class="ico">▤</span>Konten</button><button data-page="ai"><span class="ico">✦</span>KI</button><button data-page="more"><span class="ico">⚙</span>Mehr</button></nav>
+<div id="modal" class="modal backdropHide"><div id="sheet" class="sheet"></div></div><div class="toast" id="toast"></div>
+<script src="assistant.js"></script>
+<script>'use strict';
+const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const SUBS={
+'Wohnen':['Miete','Strom','Gas','Nebenkosten','Sonstiges'],
+'Lebensmittel':['Supermarkt','Bäcker','Metzger','Getränke','Sonstiges'],
+'Essen / Bestellen':['Fastfood unterwegs','Lieferdienst zuhause','Restaurant','Café','Snack','Sonstiges'],
+'Auto':['Kraftstoff','Versicherung','Kfz-Steuer','Reparatur','Wartung','TÜV','Reifen','Parken','Autowäsche','Sonstiges'],
+'Mobilität / ÖPNV':['Ticket','Bus','Bahn','Taxi','Sonstiges'],
+'Gesundheit':['Medikamente','Apotheke','Arzt','Zahnarzt','Brille','Sonstiges'],
+'Familie & Kinder':['Babybedarf','Windeln','Kleidung','Spielzeug','Kita','Schule','Sonstiges'],
+'Kleidung':['Kleidung','Schuhe','Sonstiges'],
+'Haushalt':['Reinigung','Möbel','Elektrogeräte','Haushaltsartikel','Sonstiges'],
+'Kommunikation':['Internet','Mobilfunk','Geräte','Sonstiges'],
+'Abonnements':['Streaming','Software','Apps','Mitgliedschaften','Sonstiges'],
+'Versicherungen':['Haftpflicht','Hausrat','Rechtsschutz','Sonstiges'],
+'Behörden / Gebühren':['Dokumente','Gebühren','Bußgelder','Sonstiges'],
+'Bank / Gebühren':['Kontoführung','Karten','Sonstiges'],
+'Freizeit':['Ausflug','Kino','Hobby','Spiele','Sonstiges'],
+'Bildung':['Kurs','Bücher','Prüfung','Sonstiges'],
+'Geschenke / Spenden':['Familie','Freunde','Spenden','Sonstiges'],
+'Sonstiges':['Sonstiges']};
+const INC={
+'Einkommen':['Gehalt','Nebenjob','Trinkgeld','Bonus','Sonstiges'],
+'Familienleistungen':['Kindergeld','Elterngeld','Sonstiges'],
+'Sozialleistungen':['Jobcenter','Agentur für Arbeit','Sonstiges'],
+'Verkäufe':['Kleinanzeigen','Andere Verkäufe'],
+'Rückzahlungen':['Rückzahlung','Sonstiges'],
+'Geldgeschenke':['Geldgeschenk'],
+'Sonstige Einnahmen':['Sonstiges']};
+const KEY='de.haushaltsbuch.v1';
+const LEGACY_COPY='de.haushaltsbuch.v1.vor_update';
+const DEFAULT=()=>({schema:2,fixedExpenses:[],fixedIncome:[],entries:[],accounts:[]});
+const $=id=>document.getElementById(id);
+const euro=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
+const num=x=>Number(x)||0;
+const money=x=>Math.round((Number(x)||0)*100)/100;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>String(Date.now())+Math.random().toString(36).slice(2,10);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const validYear=y=>Number.isInteger(Number(y))&&Number(y)>=1900&&Number(y)<=9999;
+const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!Number.isNaN(Date.parse(s+'T12:00:00'));
+const round2=n=>Math.round(n*100)/100;
+const opts=(xs,selected)=>xs.map(x=>`<option value="${esc(x)}"${String(x)===String(selected)?' selected':''}>${esc(x)}</option>`).join('');
+let data=DEFAULT(),page='overview',year=new Date().getFullYear(),selectedMonth=new Date().getMonth(),txType='expense',editingTx=null;
+let loadingFailure='';
+try{
+ const raw=localStorage.getItem(KEY);
+ if(raw){
+  const p=JSON.parse(raw);
+  if(!p||!Array.isArray(p.entries)||!Array.isArray(p.fixedExpenses)||!Array.isArray(p.fixedIncome))throw Error('Ungültiges Speicherformat');
+  if(Number(p.schema)!==2){
+   try{if(!localStorage.getItem(LEGACY_COPY))localStorage.setItem(LEGACY_COPY,raw)}catch(_){}
+   data={schema:2,entries:p.entries.map(e=>({...e})),fixedExpenses:p.fixedExpenses.map(f=>({...f,year:year})),fixedIncome:p.fixedIncome.map(f=>({...f,year:year})),accounts:[]};
+  }else data={...DEFAULT(),...p,accounts:Array.isArray(p.accounts)?p.accounts:[]};
+ }
+}catch(e){loadingFailure='Vorhandene Daten konnten nicht geladen werden: '+e.message}
+function showError(text){const el=$('errorMessage');el.style.display='block';el.textContent=text;}
+function toast(text){const el=$('toast');el.textContent=text;el.style.display='block';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>el.style.display='none',2500)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){showError('Speichern fehlgeschlagen: '+e.message);return false}}
+function transaction(fn){let old=JSON.stringify(data);fn();if(!save()){data=JSON.parse(old);return false}return true}
+function fixedFor(t,y){return data[t==='expense'?'fixedExpenses':'fixedIncome'].filter(f=>Number(f.year)===Number(y))}
+function activeFixed(f,m){return (Number(f.startMonth)||1)<=m+1&&(Number(f.endMonth)||12)>=m+1}
+function fixedForMonth(t,y,m){return fixedFor(t,y).filter(f=>activeFixed(f,m))}
+function fixedSum(t,y,m){return fixedForMonth(t,y,m).reduce((s,f)=>s+num(f.amount),0)}
+function fixedYearSum(t,y){return MONTHS.reduce((s,_,m)=>s+fixedSum(t,y,m),0)}
+function monthEntries(y,m){return data.entries.filter(e=>validDate(e.date)&&Number(e.date.slice(0,4))===Number(y)&&Number(e.date.slice(5,7))===m+1)}
+function reportItem(e){return !e.excludeFromTotals && e.type!=='transfer'}
+function metric(y,m){const fi=fixedSum('income',y,m),fe=fixedSum('expense',y,m);let inc=0,exp=0;
+ for(const e of monthEntries(y,m)){if(!reportItem(e))continue;if(e.type==='income')inc+=num(e.amount);else if(e.type==='expense')exp+=num(e.amount);else if(e.type==='refund')exp-=num(e.amount)}
+ return {fi,fe,extraInc:inc,extraExp:exp,inc:fi+inc,exp:fe+exp,net:fi+inc-fe-exp};}
+function categoriesFor(y,m){const totals={};for(const f of fixedForMonth('expense',y,m))totals[f.category||'Sonstiges']=(totals[f.category||'Sonstiges']||0)+num(f.amount);
+ for(const e of monthEntries(y,m)){if(!reportItem(e)||!['expense','refund'].includes(e.type))continue;const cat=e.category||'Sonstiges';totals[cat]=(totals[cat]||0)+(e.type==='refund'?-1:1)*num(e.amount)}
+ return Object.entries(totals).filter(([,v])=>Math.abs(v)>0.001).sort((a,b)=>b[1]-a[1]);}
+function annual(y){const mx=MONTHS.map((_,i)=>metric(y,i));return {metrics:mx,inc:mx.reduce((s,x)=>s+x.inc,0),exp:mx.reduce((s,x)=>s+x.exp,0),net:mx.reduce((s,x)=>s+x.net,0)}}
+function annualCats(y){const totals={};for(let m=0;m<12;m++)for(const [cat,v] of categoriesFor(y,m))totals[cat]=(totals[cat]||0)+v;return Object.entries(totals).sort((a,b)=>b[1]-a[1]).filter(([,v])=>Math.abs(v)>0.001)}
+function tiles(arr){return arr.map(([label,value,theme])=>`<div class="tile ${theme||''}"><div class="label">${esc(label)}</div><div class="val">${euro(value)}</div></div>`).join('')}
+function categoryView(items,total){if(!items.length)return '<div class="empty">Keine Ausgaben erfasst.</div>';const mx=Math.max(1,...items.map(([,v])=>v));return '<div class="list">'+items.map(([cat,val])=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(cat)}</div><div class="barline"><span style="width:${Math.min(100,Math.max(0,val/mx*100))}%"></span></div></div><div style="text-align:right"><div class="amount">${euro(val)}</div><div class="minor">${total>0?Math.round(val/total*100):0} %</div></div></div>`).join('')+'</div>'}
+function yearControls(){for(const id of ['yearInput','monthYearInput','fixedYearInput']){const el=$(id);if(el)el.value=year}const el=$('monthSelect');el.innerHTML=opts(MONTHS.map((m,i)=>i),selectedMonth);Array.from(el.options).forEach((o,i)=>o.textContent=MONTHS[i]);}
+function renderOverview(){yearControls();let a=annual(year);$('overviewCards').innerHTML=tiles([['Jahreseinnahmen',a.inc,'green'],['Jahresausgaben',a.exp,'red'],['Jahressaldo',a.net,'blue'],['Fixkosten Ø / Monat',fixedYearSum('expense',year)/12,'gold']]);$('yearTable').innerHTML='<div><span>Monat</span><span>Ein</span><span>Aus</span><span>Saldo</span></div>'+MONTHS.map((name,i)=>{const m=a.metrics[i];return `<div><span>${name.slice(0,3)}</span><span>${Math.round(m.inc).toLocaleString('de-DE')}</span><span>${Math.round(m.exp).toLocaleString('de-DE')}</span><span class="${m.net<0?'danger':'success'}">${Math.round(m.net).toLocaleString('de-DE')}</span></div>`}).join('');let cats=annualCats(year);$('annualCategories').innerHTML=categoryView(cats,a.exp);}
+function renderMonth(){yearControls();let m=metric(year,selectedMonth);$('monthCards').innerHTML=tiles([['Einnahmen',m.inc,'green'],['Ausgaben',m.exp,'red'],['Saldo',m.net,'blue'],['Fixkosten',m.fe,'gold']]);$('monthBreakdown').innerHTML=[['Fixe Einnahmen',m.fi],['Weitere Einnahmen',m.extraInc],['Fixkosten',m.fe],['Weitere Ausgaben (netto)',m.extraExp]].map(([t,v])=>`<div class="item"><span class="main">${t}</span><strong>${euro(v)}</strong></div>`).join('');$('monthCategories').innerHTML=categoryView(categoriesFor(year,selectedMonth),m.exp);
+ let entries=monthEntries(year,selectedMonth).slice().sort((a,b)=>b.date.localeCompare(a.date));$('monthEntries').innerHTML=entries.length?'<div class="list">'+entries.map(e=>`<div class="item"><div style="min-width:0;flex:1"><div class="main">${esc(e.description||e.category||'Umbuchung')}</div><div class="minor">${esc(e.date.split('-').reverse().join('.'))} · ${esc(typeName(e.type))}${e.excludeFromTotals?' · Fixzahlung':''}${e.type==='transfer'?' · '+esc(accountName(e.fromAccountId))+' → '+esc(accountName(e.toAccountId)) : ''}</div></div><span class="amount ${e.type==='expense'?'negative':''}">${e.type==='expense'?'-':e.type==='transfer'?'':'+'}${euro(e.amount)}</span><button class="mini-menu" aria-label="Eintrag bearbeiten oder löschen" onclick="editTransaction('${esc(e.id)}')">⋮</button></div>`).join('')+'</div>':'<div class="empty">Noch keine Einträge in diesem Monat.</div>';}
+function typeName(type){return ({expense:'Ausgabe',income:'Einnahme',refund:'Rückerstattung',transfer:'Umbuchung'})[type]||type}
+function renderFixed(){yearControls();const fi=fixedYearSum('income',year),fe=fixedYearSum('expense',year);$('fixedCards').innerHTML=tiles([['Fixe Einnahmen / Jahr',fi,'green'],['Fixkosten / Jahr',fe,'red'],['Jahresüberschuss fix',fi-fe,'blue'],['Fixkosten Ø / Monat',fe/12,'gold']]);for(const [id,field] of [['fixedExpenses','expense'],['fixedIncome','income']]){const items=fixedFor(field,year);$(id).innerHTML=items.length?items.map(f=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(f.name)}</div><div class="minor">${esc(f.category||'Sonstiges')} · ${MONTHS[(f.startMonth||1)-1]}–${MONTHS[(f.endMonth||12)-1]} ${year}</div></div><span class="amount">${euro(f.amount)}</span><button class="mini-menu" aria-label="Fixbetrag bearbeiten oder löschen" onclick="openFixed('${field}','${esc(f.id)}')">⋮</button></div>`).join(''):'<div class="empty">Für '+year+' keine Fixbeträge hinterlegt.</div>';}}
+function accountName(id){return data.accounts.find(a=>a.id===id)?.name||'Nicht zugeordnet'}
+function accountBalance(id){let account=data.accounts.find(a=>a.id===id);if(!account)return 0;let sum=num(account.openingBalance);
+ for(const e of data.entries){if(e.type==='transfer'){if(e.fromAccountId===id)sum-=num(e.amount);if(e.toAccountId===id)sum+=num(e.amount)}else if(e.type==='expense'){if(e.accountId===id)sum-=num(e.amount)}else if(e.type==='income'||e.type==='refund'){if(e.accountId===id)sum+=num(e.amount)}}return money(sum)}
+function renderAccounts(){let total=data.accounts.reduce((s,a)=>s+accountBalance(a.id),0);$('accountCards').innerHTML=tiles([['Bekannter Geldbestand',total,'green'],['Bankkonten',data.accounts.filter(a=>a.kind==='bank').length,'blue'],['Bargeldorte',data.accounts.filter(a=>a.kind==='cash').length,'gold']]);$('accountCards').querySelectorAll('.tile').forEach((t,i)=>{if(i>0)t.querySelector('.val').textContent=String(i===1?data.accounts.filter(a=>a.kind==='bank').length:data.accounts.filter(a=>a.kind==='cash').length)});
+ $('accountList').innerHTML=data.accounts.length?data.accounts.map(a=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(a.name)}</div><div class="minor">${a.kind==='bank'?esc(a.bankName||'Bankkonto')+(a.iban?' · IBAN •••• '+esc(a.iban.slice(-4)):''):'Bargeld'} </div></div><span class="amount">${euro(accountBalance(a.id))}</span><button class="mini-menu" aria-label="Konto bearbeiten oder löschen" onclick="openAccount('${esc(a.id)}')">⋮</button></div>`).join(''):'<div class="empty">Füge dein Girokonto oder deine Geldtasche hinzu.</div>';
+ const list=data.entries.filter(e=>e.type==='transfer').slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+ $('transferList').innerHTML=list.length?list.map(e=>`<div class="item"><div style="flex:1"><div class="main">${esc(accountName(e.fromAccountId))} → ${esc(accountName(e.toAccountId))}</div><div class="minor">${esc(e.date)}</div></div><span class="amount">${euro(e.amount)}</span><button class="mini-menu" aria-label="Umbuchung bearbeiten" onclick="editTransaction('${esc(e.id)}')">⋮</button></div>`).join(''):'<div class="empty">Noch keine Umbuchungen.</div>';}
+function renderMore(){$('categoryCatalog').innerHTML=`<div class="row"><strong>Ausgaben</strong><span class="pill">${Object.keys(SUBS).length} Kategorien</span></div><div class="tags" style="margin-top:10px">${Object.keys(SUBS).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div><div class="row" style="margin-top:16px"><strong>Einnahmen</strong><span class="pill">${Object.keys(INC).length} Kategorien</span></div><div class="tags" style="margin-top:10px">${Object.keys(INC).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div>`}
+function render(){if(page==='overview')renderOverview();if(page==='month')renderMonth();if(page==='fixed')renderFixed();if(page==='accounts')renderAccounts();if(page==='more')renderMore();if(page==='ai')renderAI();}
+function navigate(p){page=p;if(p==='add')updateAccountOptions();document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id==='pg-'+p));document.querySelectorAll('#nav button').forEach(el=>el.classList.toggle('selected',el.dataset.page===p));scrollTo(0,0);render()}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
+function chooseYear(x){if(!validYear(x)){toast('Jahr zwischen 1900 und 9999 wählen');yearControls();return}year=Number(x);render();}
+for(const id of ['yearInput','monthYearInput','fixedYearInput'])$(id).addEventListener('change',e=>chooseYear(e.target.value));
+$('monthSelect').addEventListener('change',e=>{selectedMonth=Number(e.target.value);renderMonth()});
+function setTxType(t){txType=t;document.querySelectorAll('#txTypeSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.type===t));$('txCategoryRow').style.display=t==='transfer'?'none':'';$('txSubcategoryRow').style.display=t==='transfer'?'none':'';$('txFixedRow').style.display=['income','expense'].includes(t)?'block':'none';$('txTransferRow').style.display=t==='transfer'?'grid':'none';$('txAccountRow').style.display=t==='transfer'?'none':'block';$('txCategory').innerHTML=opts(Object.keys(t==='income'?INC:SUBS));setSubs();updateAccountOptions();}
+function setSubs(selected){const arr=(txType==='income'?INC:SUBS)[$('txCategory').value]||['Sonstiges'];$('txSubcategory').innerHTML=opts(arr,selected)}
+function updateAccountOptions(){const all='<option value="">Nicht zugeordnet</option>'+data.accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');$('txAccount').innerHTML=all;$('txFromAccount').innerHTML=all;$('txToAccount').innerHTML=all}
+$('txCategory').addEventListener('change',()=>setSubs());document.querySelectorAll('#txTypeSeg button').forEach(b=>b.addEventListener('click',()=>setTxType(b.dataset.type)));
+function clearTx(){editingTx=null;$('txForm').reset();$('saveTx').textContent='Eintrag speichern';setTxType('expense');$('txDate').value=today();}
+$('txForm').addEventListener('submit',ev=>{ev.preventDefault();const amount=Number($('txAmount').value),date=$('txDate').value;if(!validDate(date)||!Number.isFinite(amount)||amount<=0){toast('Datum und positiven Betrag prüfen');return}const obj={id:editingTx||uid(),date,type:txType,amount:money(amount),description:$('txDescription').value.trim().slice(0,120)};
+ if(txType==='transfer'){obj.fromAccountId=$('txFromAccount').value;obj.toAccountId=$('txToAccount').value;if(!obj.fromAccountId||!obj.toAccountId||obj.fromAccountId===obj.toAccountId){toast('Zwei unterschiedliche Konten wählen');return}}
+ else{obj.category=$('txCategory').value;obj.subcategory=$('txSubcategory').value;obj.excludeFromTotals=!!$('txFixedPaid').checked;obj.accountId=$('txAccount').value||null;}
+ if(!transaction(()=>{if(editingTx){const i=data.entries.findIndex(e=>e.id===editingTx);if(i>=0)data.entries[i]=obj;else data.entries.push(obj)}else data.entries.push(obj)}))return;
+ const wasTransfer=txType==='transfer';year=Number(date.slice(0,4));selectedMonth=Number(date.slice(5,7))-1;clearTx();toast('Eintrag gespeichert');navigate(wasTransfer?'accounts':'month');
+});
+function editTransaction(id){let e=data.entries.find(x=>x.id===id);if(!e)return;modal(`<h2>Eintrag verwalten</h2><p class="sub">${esc(e.description||typeName(e.type))} · ${euro(e.amount)} · ${esc(e.date)}</p><div class="stack"><button class="btn" onclick="loadEditTx('${esc(id)}')">Bearbeiten</button><button class="btn danger" onclick="askDeleteTransaction('${esc(id)}')">Löschen</button><button class="btn secondary" onclick="closeModal()">Abbrechen</button></div>`)}
+function loadEditTx(id){let e=data.entries.find(x=>x.id===id);if(!e)return;closeModal();clearTx();editingTx=id;setTxType(e.type);$('txDate').value=e.date;$('txAmount').value=e.amount;$('txDescription').value=e.description||'';
+ if(e.type==='transfer'){$('txFromAccount').value=e.fromAccountId||'';$('txToAccount').value=e.toAccountId||''}else{$('txCategory').value=e.category;setSubs(e.subcategory);$('txFixedPaid').checked=!!e.excludeFromTotals;$('txAccount').value=e.accountId||'';}
+ $('saveTx').textContent='Änderungen speichern';navigate('add')}
+function askDeleteTransaction(id){const e=data.entries.find(x=>x.id===id);if(!e)return;modal(`<h2>Eintrag löschen?</h2><p class="sub">${esc(e.description||typeName(e.type))} – ${euro(e.amount)}</p><p class="danger-text">Diese Aktion kann nicht rückgängig gemacht werden.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="removeTx('${esc(id)}')">Ja, löschen</button></div>`)}
+function removeTx(id){if(!transaction(()=>{data.entries=data.entries.filter(x=>x.id!==id)}))return;closeModal();toast('Eintrag gelöscht');render()}
+function modal(html){$('sheet').innerHTML=html;$('modal').classList.remove('backdropHide')}
+function closeModal(){$('modal').classList.add('backdropHide');$('sheet').innerHTML=''}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function openFixed(type,id){const items=data[type==='expense'?'fixedExpenses':'fixedIncome'];const f=id?items.find(x=>x.id===id):null;const cats=Object.keys(type==='expense'?SUBS:INC);modal(`<h2>${f?'Fixbetrag bearbeiten':'Neuer Fixbetrag'} · ${year}</h2><form id="fixedForm" class="stack"><div class="field"><label>Bezeichnung</label><input id="fxName" maxlength="120" required value="${esc(f?.name||'')}" placeholder="z. B. Miete"></div><div class="field"><label>Kategorie</label><select id="fxCat">${opts(cats,f?.category)}</select></div><div class="field"><label>Monatsbetrag (€)</label><input type="number" id="fxAmount" step="0.01" min="0.01" required value="${f?f.amount:''}"></div><div class="formgrid"><div class="field"><label>Gültig ab</label><select id="fxStart">${opts(MONTHS.map((_,i)=>i+1),f?.startMonth||1)}</select></div><div class="field"><label>Gültig bis</label><select id="fxEnd">${opts(MONTHS.map((_,i)=>i+1),f?.endMonth||12)}</select></div></div><button class="btn" type="submit">Speichern</button></form><div class="actions">${f?`<button class="btn danger" onclick="askDeleteFixed('${esc(type)}','${esc(f.id)}')">Löschen</button>`:''}<button class="btn secondary" onclick="closeModal()">Schließen</button></div>`);
+ for(const key of ['fxStart','fxEnd'])Array.from($(key).options).forEach((o,i)=>o.textContent=MONTHS[i]);$('fixedForm').addEventListener('submit',ev=>{ev.preventDefault();const name=$('fxName').value.trim(),amount=Number($('fxAmount').value);if(!name||!Number.isFinite(amount)||amount<=0){toast('Name und Betrag prüfen');return}const startMonth=Number($('fxStart').value),endMonth=Number($('fxEnd').value);if(startMonth>endMonth){toast('Gültig bis darf nicht vor Gültig ab liegen');return}const newF={id:f?.id||uid(),name,category:$('fxCat').value,amount:money(amount),year,startMonth,endMonth};if(!transaction(()=>{if(f){let i=items.findIndex(x=>x.id===f.id);items[i]=newF}else items.push(newF)}))return;closeModal();renderFixed();toast('Fixbetrag gespeichert')});}
+function askDeleteFixed(type,id){const f=data[type==='expense'?'fixedExpenses':'fixedIncome'].find(x=>x.id===id);if(!f)return;modal(`<h2>Fixbetrag löschen?</h2><p class="sub">${esc(f.name)} · ${euro(f.amount)} · ${f.year}</p><p class="danger-text">Nur dieser Jahreseintrag wird gelöscht.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="removeFix('${type}','${esc(id)}')">Ja, löschen</button></div>`)}
+function removeFix(type,id){if(!transaction(()=>{const key=type==='expense'?'fixedExpenses':'fixedIncome';data[key]=data[key].filter(x=>x.id!==id)}))return;closeModal();renderFixed();toast('Fixbetrag gelöscht')}
+function copyPreviousYear(){const prev=year-1;const oldExp=fixedFor('expense',prev),oldInc=fixedFor('income',prev);if(!oldExp.length&&!oldInc.length){toast('Im Vorjahr keine Fixbeträge vorhanden');return}modal(`<h2>Fixbeträge übernehmen?</h2><p class="sub">${oldExp.length+oldInc.length} Einträge von ${prev} nach ${year} kopieren. Bestehende Beträge in ${year} bleiben unverändert.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="performCopyPreviousYear()">Kopieren</button></div>`)}
+function performCopyPreviousYear(){if(!transaction(()=>{for(const type of ['expense','income']){const arr=data[type==='expense'?'fixedExpenses':'fixedIncome'];for(const old of fixedFor(type,year-1)){if(arr.some(f=>Number(f.year)===year&&f.name===old.name&&f.category===old.category))continue;arr.push({...old,id:uid(),year})}}}))return;closeModal();renderFixed();toast('Vorjahreswerte kopiert')}
+function validIban(iban){if(!iban)return true;if(!/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(iban))return false;if(iban.startsWith('DE')&&iban.length!==22)return false;const rotated=iban.slice(4)+iban.slice(0,4);let remainder=0;for(const c of rotated){const digits=/[A-Z]/.test(c)?String(c.charCodeAt(0)-55):c;for(const d of digits)remainder=(remainder*10+Number(d))%97;}return remainder===1}
+function openAccount(id){const a=id?data.accounts.find(x=>x.id===id):null;modal(`<h2>${a?'Konto bearbeiten':'Konto hinzufügen'}</h2><form id="accountForm" class="stack"><div class="field"><label>Name / Ort</label><input id="accName" required maxlength="90" placeholder="z. B. Girokonto oder Geldtasche" value="${esc(a?.name||'')}"></div><div class="field"><label>Art</label><select id="accKind"><option value="bank" ${a?.kind==='bank'?'selected':''}>Bankkonto</option><option value="cash" ${a?.kind==='cash'?'selected':''}>Bargeld / Geldtasche</option></select></div><div id="bankFields"><div class="field"><label>Bankname (optional)</label><input id="accBank" maxlength="100" value="${esc(a?.bankName||'')}"></div><div class="field"><label>IBAN (optional)</label><input id="accIban" maxlength="34" autocomplete="off" autocapitalize="characters" placeholder="DE..." value="${esc(a?.iban||'')}"></div></div><div class="field"><label>Startbestand (€)</label><input type="number" id="accOpening" step="0.01" required value="${a?a.openingBalance:0}"></div><p class="sub">Die IBAN wird nur auf dem Gerät gespeichert – keine Bankanmeldung.</p><button type="submit" class="btn">Speichern</button></form><div class="actions">${a?`<button class="btn danger" onclick="askDeleteAccount('${esc(a.id)}')">Löschen</button>`:''}<button class="btn secondary" onclick="closeModal()">Schließen</button></div>`);
+ function toggle(){ $('bankFields').style.display=$('accKind').value==='bank'?'block':'none'}$('accKind').addEventListener('change',toggle);toggle();
+ $('accountForm').addEventListener('submit',ev=>{ev.preventDefault();let name=$('accName').value.trim(),opening=Number($('accOpening').value),iban=$('accIban').value.toUpperCase().replace(/\s/g,'');if(!name||!Number.isFinite(opening)){toast('Name und Startbestand prüfen');return}if(!validIban(iban)){toast('IBAN ist ungültig – bitte prüfen');return}let obj={id:a?.id||uid(),name,kind:$('accKind').value,bankName:$('accKind').value==='bank'?$('accBank').value.trim():'',iban:$('accKind').value==='bank'?iban:'',openingBalance:money(opening)};if(!transaction(()=>{if(a){let i=data.accounts.findIndex(x=>x.id===a.id);data.accounts[i]=obj}else data.accounts.push(obj)}))return;closeModal();renderAccounts();toast('Konto gespeichert')});}
+function askDeleteAccount(id){const a=data.accounts.find(a=>a.id===id);if(!a)return;const used=data.entries.some(e=>[e.accountId,e.fromAccountId,e.toAccountId].includes(id));if(used){toast('Konto hat Buchungen – zuerst Buchungen ändern/löschen');return}modal(`<h2>Konto löschen?</h2><p>${esc(a.name)}</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="removeAccount('${esc(id)}')">Ja, löschen</button></div>`)}
+function removeAccount(id){if(!transaction(()=>{data.accounts=data.accounts.filter(x=>x.id!==id)}))return;closeModal();renderAccounts();toast('Konto gelöscht')}
+function newTransfer(){$('txForm').reset();editingTx=null;setTxType('transfer');$('txDate').value=today();navigate('add')}
+function backupJSON(){return JSON.stringify({app:'Haushaltsbuch',exportedAt:new Date().toISOString(),...data},null,2)}
+function openBackup(){modal(`<h2>Sicherung erstellen</h2><p class="sub">Dieser Text enthält deine Finanzdaten, einschließlich optionaler IBAN. Bitte sicher aufbewahren.</p><textarea id="backupText" readonly rows="11" style="font-size:11px">${esc(backupJSON())}</textarea><div class="actions"><button class="btn secondary" onclick="copyText()">Kopieren</button><button class="btn" onclick="closeModal()">Fertig</button></div>`)}
+function copyText(){const e=$('backupText');e.focus();e.select();try{let ok=document.execCommand('copy');toast(ok?'Text kopiert':'Bitte manuell kopieren')}catch(_){toast('Bitte manuell kopieren')}}
+function openImport(){modal(`<h2>Sicherung wiederherstellen</h2><p class="sub danger-text">Alle aktuellen Einträge werden ersetzt. Sichere sie vorher.</p><textarea id="importText" rows="10" placeholder="Sicherungstext hier einfügen"></textarea><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="verifyImport()">Prüfen</button></div>`)}
+let importPending=null;
+function verifyImport(){try{const x=JSON.parse($('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
+ for(const f of [...x.fixedExpenses,...x.fixedIncome]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(f.id||'')||!Number.isFinite(Number(f.amount))||num(f.amount)<=0||typeof f.name!=='string'||f.name.length>120)throw Error('Ungültiger Fixbetrag')}
+ for(const a of x.accounts||[]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(a.id||'')||typeof a.name!=='string'||a.name.length>90||!Number.isFinite(Number(a.openingBalance)))throw Error('Ungültiges Konto')}
+ const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[]};importPending=newData;
+ modal(`<h2>Wirklich wiederherstellen?</h2><p>Es werden ${newData.entries.length} Buchungen, ${newData.fixedExpenses.length+newData.fixedIncome.length} Fixbeträge und ${newData.accounts.length} Konten importiert. Die aktuellen Daten werden überschrieben.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="restoreConfirmed()">Ja, ersetzen</button></div>`)}catch(err){toast('Importfehler: '+err.message)}}
+function restoreConfirmed(){if(!importPending)return;const copy=importPending;if(!transaction(()=>{data=copy}))return;importPending=null;closeModal();render();toast('Sicherung wiederhergestellt')}
+function exportCSV(){const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';const rows=[['Datum','Typ','Kategorie','Unterkategorie','Beschreibung','Betrag','Konto','Von','Nach','Fixzahlung']].concat(data.entries.map(e=>[e.date,e.type,e.category,e.subcategory,e.description,e.amount,accountName(e.accountId),accountName(e.fromAccountId),accountName(e.toAccountId),e.excludeFromTotals?'Ja':'Nein']));const csv='\uFEFF'+rows.map(r=>r.map(q).join(';')).join('\r\n');modal(`<h2>CSV exportieren</h2><p class="sub">Text kopieren und als CSV-Datei speichern.</p><textarea id="backupText" readonly rows="11" style="font-size:11px">${esc(csv)}</textarea><div class="actions"><button class="btn secondary" onclick="copyText()">Kopieren</button><button class="btn" onclick="closeModal()">Fertig</button></div>`)}
+
+// Finance chat stays in memory only; no raw finance records leave this WebView.
+let chatMessages=[];
+function chatAdd(role,text){chatMessages.push({role,text:String(text).slice(0,4000)});if(chatMessages.length>45)chatMessages=chatMessages.slice(-45);renderAI();}
+function clearChat(){chatMessages=[];renderAI();}
+function renderAI(){const log=$('aiMessages');if(!log)return;
+ log.textContent='';
+ if(!chatMessages.length){let e=document.createElement('div');e.className='empty';e.textContent='Stelle eine Frage zu deinen Einnahmen, Ausgaben, Fixbeträgen oder Kontoständen.';log.appendChild(e)}
+ else for(const m of chatMessages){let el=document.createElement('div');el.className='chat-bubble '+(m.role==='user'?'chat-user':'chat-assistant');el.textContent=m.text;log.appendChild(el)}
+ log.scrollTop=log.scrollHeight;
+}
+function askFinance(text){text=String(text||'').trim();if(!text)return;chatAdd('user',text);
+ try{const a=window.FinanceAssistant.answer(text,{data,year,selectedMonth,metric,annual,categoriesFor,fixedSum,fixedForMonth,accountBalance});chatAdd('assistant',a.text)}
+ catch(err){chatAdd('assistant','Diese Frage konnte nicht verarbeitet werden. Bitte formuliere sie anders.');}
+}
+$('aiForm').addEventListener('submit',e=>{e.preventDefault();const inp=$('aiInput'),q=inp.value;inp.value='';askFinance(q)});
+document.querySelectorAll('#aiSuggestions [data-question]').forEach(b=>b.addEventListener('click',()=>askFinance(b.dataset.question)));
+
+clearTx();if(loadingFailure)showError(loadingFailure);renderOverview();
+</script></body></html>
