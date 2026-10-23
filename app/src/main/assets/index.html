@@ -134,7 +134,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>String(Date.now())+Math.random().toString(36).slice(2,10);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const validYear=y=>Number.isInteger(Number(y))&&Number(y)>=1900&&Number(y)<=9999;
-const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&!Number.isNaN(Date.parse(s+'T12:00:00'));
+const validDate=s=>{
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;
+ const [y,m,d]=s.split('-').map(Number);
+ if(y<1900||y>9999||m<1||m>12||d<1||d>31)return false;
+ const dt=new Date(Date.UTC(y,m-1,d));
+ return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
+};
 const round2=n=>Math.round(n*100)/100;
 const opts=(xs,selected)=>xs.map(x=>`<option value="${esc(x)}"${String(x)===String(selected)?' selected':''}>${esc(x)}</option>`).join('');
 let data=DEFAULT(),page='overview',year=new Date().getFullYear(),selectedMonth=new Date().getMonth(),txType='expense',editingTx=null;
