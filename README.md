@@ -1,53 +1,65 @@
-# Haushaltsbuch – Offline-Finanzassistent (Android-Testversion 4.0)
+# Haushaltsbuch – Android (Entwicklungsstand 0.1)
 
-Sichtbarer Name der App: **Haushaltsbuch**. Paketkennung `com.shadow.haushaltsbuch.plus`. Diese APK wurde mit dem vorherigen Test-Zertifikat signiert. Die App ist ein technischer **Prototyp**.
+**Status: Entwicklungsbranch, kein freigegebenes Release.**
+Der sichtbare App-Name bleibt immer **Haushaltsbuch**.
+GitHub: `ShadowOne21/Haushaltbuch` – der Repository-Name hat kein zweites „s“.
+Verbindliche Regeln stehen in [PROJECT_RULES.md](PROJECT_RULES.md).
+Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haushaltbuch/issues/1).
 
-## Was enthalten ist
+## Gegenwärtig implementiert
+- Lokale Einnahmen, Ausgaben, Kategorien und Monats-/Jahresansichten
+- Fixkosten und fixe Einnahmen je Jahr und Monatszeitraum
+- Manuell verwaltete Bankkonten, Bargeld und Umbuchungen
+- Einträge bearbeiten und nach Bestätigung löschen
+- Regelbasierter Offline-Finanzassistent für definierte Fragen
+- Manuelle Datensicherung und Wiederherstellung
 
-- Weiterhin offline nutzbare Haushaltsverwaltung (Einnahmen, Ausgaben, Kategorie, Fixbeträge nach Jahr und Monatsbereich, Konten und Umbuchungen).
-- Dateneingabe, Bearbeiten und Löschen (mit eigener Bestätigung).
-- Neuer Reiter **KI** mit einem **regelbasierten lokalen Analyse-Chat**: Jahres-/Monatsausgaben, Kategorien und Unterkategorien, Fixbeträge, Kontostände, Monatsvergleiche, Sparhinweise und einfache Prognosen/Simulationen.
-- Der Chat fragt die vorhandenen App-Funktionen ab; Summen berechnet kein generatives Sprachmodell. Chatnachrichten werden nicht dauerhaft gespeichert.
-- Keine Netzwerkberechtigung, keine Werbung oder eingebundenen Online-Skripte. Keine Bankverbindung.
+**Noch nicht implementiert:** generatives Sprachmodell auf dem Gerät, verschlüsselte lokale Datenbank, biometrische App-Sperre und verlässlich automatisch verschlüsselte Hintergrund-Backups.
 
-## Was diese APK ausdrücklich noch NICHT bietet
+**Sicherheit:** Finanzdaten liegen bisher im WebView-`localStorage`; nicht für echte Onlinebanking-PIN/TAN/Passwörter verwenden. Es gibt keine `INTERNET`-Berechtigung im Manifest.
 
-1. **Kein generatives On-Device-Sprachmodell** (kein Gemma, Qwen, Llama o.ä.). Die natürliche Sprache wird mit lokal implementierten Regeln erkannt. Freie, beliebige Finanzfragen werden nicht in allen Fällen verstanden. Bei unbekannten Fragen zeigt der Assistent eine entsprechende Meldung.
-2. **Keine native automatische Sicherung bei geschlossener App.** Die manuelle, unverschlüsselte Sicherung aus der bisherigen App ist noch vorhanden. Das separate V3-Quellprojekt für verschlüsselte, geplante Backups ist hier noch NICHT technisch integriert.
-3. **Keine verschlüsselte aktive Datenbank und keine zusätzliche PIN-/Biometrie-App-Sperre.** Appdaten liegen im WebView-localStorage. Die App ist trotz Offline-Betrieb nicht für vertrauliche Bank-Zugangsdaten oder hochsensible Finanzinformationen freigegeben.
-4. **Kein Google-Play-Release:** Die APK ist nur v1/JAR-signiert und verwendet einen älteren Android-Ziel-API-Level. Keine Tests auf einem physischen Android-Gerät durchgeführt.
+## Versions- und Update-Kompatibilität
+- `applicationId = com.shadow.haushaltsbuch.plus` (unverändert)
+- Aktueller Entwicklungsstand: `versionName = 0.1`, `versionCode = 5` (muss weiter steigen).
+- Nächste Entwicklungsnamen: `0.11`, `0.12`, `0.13`, …; erster stabiler Stand `1.0`.
+- Früher gab es separat erstellte Test-APKs mit anderen Versionsnamen (z. B. `4.0`).
+- **Originalsignatur fehlt in diesem GitHub-Repository.** Eine mit dem üblichen Debug-Schlüssel signierte APK ist **kein installierbares Update** über die alte Test-APK, auch wenn Paketkennung und versionCode stimmen. Vor Datenmigration: bestehende App sichern.
 
-## Installation und Datenmigration
+## Android-Projekt bauen
 
-- Vor jedem Update zuerst eine manuelle Datensicherung der bestehenden App erstellen und außerhalb des Telefons sicher aufbewahren.
-- Diese APK verwendet dieselbe Paketkennung und dasselbe Zertifikat wie die Test-App „Haushaltsbuch 2“ und soll als Update darüber installiert werden können. Falls Android eine inkompatible Signatur meldet: Nicht die alte App deinstallieren, bevor alle Daten gesichert wurden.
-- Die App speichert weiterhin unter `de.haushaltsbuch.v1`; bestehende V2-Daten werden beim Update grundsätzlich weiterverwendet, soweit Android den App-Datenspeicher übernimmt. Eine Garantie ohne Gerätetest ist nicht möglich.
-
-## Bauen
-
-Der SDK-lose Python-Builder erzeugt eine minimale WebView-APK (kein Android-Gradle-Build). Anforderungen: Python 3, Java JDK (`keytool` und `jarsigner`).
+Voraussetzungen: Android SDK mit Plattform 35, JDK 17, Gradle 8.10.2 und Internetzugang **nur während des Entwicklungs-Builds**, um Werkzeuge/Abhängigkeiten zu laden.
 
 ```bash
-python build_without_sdk.py
+gradle :app:assembleDebug
 ```
 
-Für erneute Updates mit gleicher Signatur braucht man das **private Original-Zertifikat**, das absichtlich **nicht** im Quellcode-Archiv enthalten ist. Wird ein neues Zertifikat erzeugt, akzeptiert Android die APK nicht als Update der bestehenden App.
+Die APK liegt danach unter `app/build/outputs/apk/debug/`.
+Ein Debug-Build ist nicht für den Play Store freigegeben.
 
-## Tests
+Für die Entwicklung und die statischen Prüfungen:
 
-Das Skript `test_assistant.py` enthält Testdaten, die ausschließlich in einem isolierten Browser-Test verwendet werden; diese Daten sind **nicht** in der APK vorbelegt. Es prüft mehrere Finanzfragen, Kategorien, Monatsvergleiche, Kontostände und die Auswirkung einer Löschung.
+```bash
+python -m unittest discover -s tests -p test_project.py -v
+node --check app/src/main/assets/assistant.js
+```
 
-### Nächste Entwicklungsschritte für die vollständige App
+Für den optionalen Browser-Finanztest muss `playwright` samt Chromium installiert sein:
 
-1. Native Android-Datenbank (SQLCipher/Room) und Schlüsselverwaltung mit Android Keystore.
-2. Android WorkManager oder sichere Android-Alarmplanung mit verschlüsselter automatischer Datensicherung.
-3. Ein echtes lokales quantisiertes Sprachmodell und seine native Inferenzlaufzeit in der Android-App integrieren; Auswahl je nach unterstützter Hardware, Lizenz und RAM.
-4. Geschlossene Schnittstelle zwischen KI und geprüfter Finanz-Engine; LLM bekommt nur erforderliche aggregierte Daten, keine beliebigen Datei- oder Datenbankzugriffe.
-5. Android-Geräte-/Sicherheits-/Migrationstests, aktuelle Ziel-API und vollständige APK/AAB-Signierung.
+```bash
+python -m unittest discover -s tests -p test_offline_ui.py -v
+```
 
+Das GitHub-Actions-Workflow `.github/workflows/android-ci.yml` ist eingerichtet. Ein erfolgreicher Android-SDK-Build auf GitHub und ein Test auf einem echten Smartphone müssen **noch überprüft** werden.
 
-## GitHub-Projektstruktur
+## Wichtige Projektdetails
+- Die Paketkennung bleibt konstant, der sichtbare Name trägt keine Versionsnummer.
+- Die lokale Datenkennung `de.haushaltsbuch.v1` wird für die spätere Migration beibehalten.
+- Bestehende Buchungen und frühere Jahreswerte dürfen bei einem Update nicht verloren gehen.
+- Keine Keystores, privaten Nutzerdateien, Backups oder Zugangsdaten in Git einchecken.
+- Neue Funktionen erhalten eigene Commits. `main` ist für geprüfte Releases reserviert.
 
-Dieses Repository enthält einen Android/Gradle-Projektaufbau aus dem vorherigen Prototyp sowie die aktuelle HTML/JavaScript-Oberfläche des Offline-Finanzassistenten. Ein regulärer Android-SDK-Build muss auf einem Entwicklerrechner separat geprüft werden.
-
-**Wichtig:** Keine Keystores, Signing-Passwörter, echte Backups oder privaten Finanzdateien einchecken. Die ursprünglichen Signaturschlüssel sind absichtlich nicht enthalten; mit einem neuen Schlüssel signierte APKs sind kein direktes Update der bisherigen Test-App.
+## Nächste Schritte
+1. GitHub-Actions-Android-Build und Tests erfolgreich verifizieren; gegebenenfalls Buildfehler korrigieren.
+2. Auf einem realen Android-Gerät starten und Datenmigration prüfen.
+3. Ursprünglichen Signaturschlüssel sicher klären, bevor eine App als Update verteilt wird.
+4. Erst dann `v0.1` releasen und `develop/v0.11` neu anlegen.
