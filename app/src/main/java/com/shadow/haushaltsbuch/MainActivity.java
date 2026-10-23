@@ -5,7 +5,10 @@ import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
-/** Prototype: fully offline, no INTERNET permission. */
+/**
+ * The application is entirely offline. No INTERNET permission is requested.
+ * Its interface is packaged inside assets/index.html.
+ */
 public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
