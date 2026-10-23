@@ -1,12 +1,16 @@
 plugins { id 'com.android.application' }
+
 android {
     namespace 'com.shadow.haushaltsbuch'
     compileSdk 35
+
     defaultConfig {
+        // Keep this ID unchanged: changing it installs a second app.
         applicationId 'com.shadow.haushaltsbuch.plus'
         minSdk 24
-        targetSdk 28
-        versionCode 4
-        versionName '4.0'
+        targetSdk 35
+        // Must increase for every installable build; previous test APK used 4.
+        versionCode 5
+        versionName '0.1'
     }
 }
