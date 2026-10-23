@@ -1,0 +1,67 @@
+name: Android prototype CI
+
+on:
+  push:
+    branches: ["develop/**", "main"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Install Android platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Project checks
+        run: python -m unittest discover -s tests -p test_project.py -v
+      - name: JavaScript syntax
+        run: |
+          node --check app/src/main/assets/assistant.js
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.inside=False; self.parts=[]; self.code=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag=='script':
+                      self.inside=not any(k=='src' for k,v in attrs); self.parts=[]
+              def handle_data(self, data):
+                  if self.inside: self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag=='script' and self.inside:
+                      self.code.append(''.join(self.parts)); self.inside=False
+          parser=Scripts()
+          parser.feed(Path('app/src/main/assets/index.html').read_text())
+          Path('/tmp/haushaltsbuch-inline.js').write_text('\n'.join(parser.code))
+          PY
+          node --check /tmp/haushaltsbuch-inline.js
+      - name: Build Android debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Install browser test runtime
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+      - name: Finance regression
+        run: python -m unittest discover -s tests -p test_offline_ui.py -v
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: haushaltsbuch-debug-unsigned-release-not-allowed
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 7
