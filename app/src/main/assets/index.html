@@ -18,7 +18,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 .chat-caption{font-size:11px;color:#6e7d73;margin:7px 0 0}
 .chat-row{display:flex;gap:7px;align-items:stretch}.chat-row input{flex:1}.chat-row button{flex:none}
 .ai-status{font-size:12px;border-left:3px solid #759c83;background:#ecf5ee;border-radius:8px;padding:11px 12px;line-height:1.5;margin:12px 0}
-.nav-7 button{font-size:9px}.nav-7 .ico{font-size:19px}
+.entry-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin:12px 0 8px}.entry-filters .field:first-child{grid-column:1/-1}.entry-filters input,.entry-filters select{font-size:13px;padding:9px}.entry-filters label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}#entryFilterCount{padding:3px 0 7px}.nav-7 button{font-size:9px}.nav-7 .ico{font-size:19px}
 </style></head><body>
 <header class="bar"><small>Mein Haushalt · Offline · Alle Jahre</small><h1><img class="brandicon" src="app_icon.png" alt="">Haushaltsbuch</h1></header>
 <div id="errorMessage"></div><main class="app">
@@ -33,7 +33,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
  <div class="cards" id="monthCards"></div>
  <div class="panel"><h2>Zusammensetzung</h2><div class="list" id="monthBreakdown"></div><p class="sub">Fixbeträge werden als Monatsplanung berücksichtigt, unabhängig von tatsächlichen Kontobuchungen.</p></div>
  <div class="panel"><h2>Ausgaben nach Kategorie</h2><div id="monthCategories"></div></div>
- <div class="panel"><div class="row"><h2>Einträge und Umbuchungen</h2><button class="btn secondary small" onclick="clearTx();navigate('add')">+ Neu</button></div><div id="monthEntries"></div></div>
+ <div class="panel"><div class="row"><h2>Einträge und Umbuchungen</h2><button class="btn secondary small" onclick="clearTx();navigate('add')">+ Neu</button></div><div class="entry-filters"><div class="field"><label for="entrySearch">Einträge suchen</label><input id="entrySearch" type="search" maxlength="120" autocomplete="off" placeholder="Beschreibung, Kategorie, Konto"></div><div class="field"><label for="entryTypeFilter">Art</label><select id="entryTypeFilter"><option value="">Alle</option><option value="expense">Ausgabe</option><option value="income">Einnahme</option><option value="refund">Erstattung</option><option value="transfer">Umbuchung</option></select></div><div class="field"><label for="entryCategoryFilter">Kategorie</label><select id="entryCategoryFilter"><option value="">Alle Kategorien</option></select></div></div><div class="minor" id="entryFilterCount" role="status" aria-live="polite"></div><div id="monthEntries"></div></div>
 </section>
 <section id="pg-add" class="page">
  <h2 style="font-size:19px;margin:3px 0 14px">Eintrag erfassen</h2>
@@ -180,7 +180,31 @@ function categoryView(items,total){if(!items.length)return '<div class="empty">K
 function yearControls(){for(const id of ['yearInput','monthYearInput','fixedYearInput']){const el=$(id);if(el)el.value=year}const el=$('monthSelect');el.innerHTML=opts(MONTHS.map((m,i)=>i),selectedMonth);Array.from(el.options).forEach((o,i)=>o.textContent=MONTHS[i]);}
 function renderOverview(){yearControls();let a=annual(year);$('overviewCards').innerHTML=tiles([['Jahreseinnahmen',a.inc,'green'],['Jahresausgaben',a.exp,'red'],['Jahressaldo',a.net,'blue'],['Fixkosten Ø / Monat',fixedYearSum('expense',year)/12,'gold']]);$('yearTable').innerHTML='<div><span>Monat</span><span>Ein</span><span>Aus</span><span>Saldo</span></div>'+MONTHS.map((name,i)=>{const m=a.metrics[i];return `<div><span>${name.slice(0,3)}</span><span>${Math.round(m.inc).toLocaleString('de-DE')}</span><span>${Math.round(m.exp).toLocaleString('de-DE')}</span><span class="${m.net<0?'danger':'success'}">${Math.round(m.net).toLocaleString('de-DE')}</span></div>`}).join('');let cats=annualCats(year);$('annualCategories').innerHTML=categoryView(cats,a.exp);}
 function renderMonth(){yearControls();let m=metric(year,selectedMonth);$('monthCards').innerHTML=tiles([['Einnahmen',m.inc,'green'],['Ausgaben',m.exp,'red'],['Saldo',m.net,'blue'],['Fixkosten',m.fe,'gold']]);$('monthBreakdown').innerHTML=[['Fixe Einnahmen',m.fi],['Weitere Einnahmen',m.extraInc],['Fixkosten',m.fe],['Weitere Ausgaben (netto)',m.extraExp]].map(([t,v])=>`<div class="item"><span class="main">${t}</span><strong>${euro(v)}</strong></div>`).join('');$('monthCategories').innerHTML=categoryView(categoriesFor(year,selectedMonth),m.exp);
- let entries=monthEntries(year,selectedMonth).slice().sort((a,b)=>b.date.localeCompare(a.date));$('monthEntries').innerHTML=entries.length?'<div class="list">'+entries.map(e=>`<div class="item"><div style="min-width:0;flex:1"><div class="main">${esc(e.description||e.category||'Umbuchung')}</div><div class="minor">${esc(e.date.split('-').reverse().join('.'))} · ${esc(typeName(e.type))}${e.excludeFromTotals?' · Fixzahlung':''}${e.type==='transfer'?' · '+esc(accountName(e.fromAccountId))+' → '+esc(accountName(e.toAccountId)) : ''}</div></div><span class="amount ${e.type==='expense'?'negative':''}">${e.type==='expense'?'-':e.type==='transfer'?'':'+'}${euro(e.amount)}</span><button class="mini-menu" aria-label="Eintrag bearbeiten oder löschen" onclick="editTransaction('${esc(e.id)}')">⋮</button></div>`).join('')+'</div>':'<div class="empty">Noch keine Einträge in diesem Monat.</div>';}
+ let allEntries=monthEntries(year,selectedMonth).slice().sort((a,b)=>b.date.localeCompare(a.date));
+ const categories=[...new Set(allEntries.map(e=>e.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+ const categorySelect=$('entryCategoryFilter'), oldCategory=categorySelect.value;
+ categorySelect.innerHTML='<option value="">Alle Kategorien</option>'+opts(categories);
+ categorySelect.value=categories.includes(oldCategory)?oldCategory:'';
+ const text=$('entrySearch').value.trim().toLocaleLowerCase('de-DE');
+ const kind=$('entryTypeFilter').value,category=categorySelect.value;
+ const entries=allEntries.filter(e=>{
+   if(kind&&e.type!==kind)return false;
+   if(category&&e.category!==category)return false;
+   if(!text)return true;
+   const searchable=[e.description,e.category,e.subcategory,typeName(e.type),
+     accountName(e.accountId),accountName(e.fromAccountId),accountName(e.toAccountId),
+     e.date,Number(e.amount).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})]
+     .filter(Boolean).join(' ').toLocaleLowerCase('de-DE');
+   return searchable.includes(text);
+ });
+ const filtered=Boolean(text||kind||category);
+ $('entryFilterCount').textContent=filtered
+   ?entries.length+' von '+allEntries.length+' Einträgen gefunden'
+   :allEntries.length+' Einträge in diesem Monat';
+ $('monthEntries').innerHTML=entries.length
+   ?'<div class="list">'+entries.map(e=>`<div class="item"><div style="min-width:0;flex:1"><div class="main">${esc(e.description||e.category||'Umbuchung')}</div><div class="minor">${esc(e.date.split('-').reverse().join('.'))} · ${esc(typeName(e.type))}${e.excludeFromTotals?' · Fixzahlung':''}${e.type==='transfer'?' · '+esc(accountName(e.fromAccountId))+' → '+esc(accountName(e.toAccountId)) : ''}</div></div><span class="amount ${e.type==='expense'?'negative':''}">${e.type==='expense'?'-':e.type==='transfer'?'':'+'}${euro(e.amount)}</span><button class="mini-menu" aria-label="Eintrag bearbeiten oder löschen" onclick="editTransaction('${esc(e.id)}')">⋮</button></div>`).join('')+'</div>'
+   :'<div class="empty">'+(allEntries.length?(filtered?'Keine passenden Einträge gefunden. Filter ändern oder entfernen.':'Keine Einträge.'):'Noch keine Einträge in diesem Monat.')+'</div>';
+}
 function typeName(type){return ({expense:'Ausgabe',income:'Einnahme',refund:'Rückerstattung',transfer:'Umbuchung'})[type]||type}
 function renderFixed(){yearControls();const fi=fixedYearSum('income',year),fe=fixedYearSum('expense',year);$('fixedCards').innerHTML=tiles([['Fixe Einnahmen / Jahr',fi,'green'],['Fixkosten / Jahr',fe,'red'],['Jahresüberschuss fix',fi-fe,'blue'],['Fixkosten Ø / Monat',fe/12,'gold']]);for(const [id,field] of [['fixedExpenses','expense'],['fixedIncome','income']]){const items=fixedFor(field,year);$(id).innerHTML=items.length?items.map(f=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(f.name)}</div><div class="minor">${esc(f.category||'Sonstiges')} · ${MONTHS[(f.startMonth||1)-1]}–${MONTHS[(f.endMonth||12)-1]} ${year}</div></div><span class="amount">${euro(f.amount)}</span><button class="mini-menu" aria-label="Fixbetrag bearbeiten oder löschen" onclick="openFixed('${field}','${esc(f.id)}')">⋮</button></div>`).join(''):'<div class="empty">Für '+year+' keine Fixbeträge hinterlegt.</div>';}}
 function accountName(id){return data.accounts.find(a=>a.id===id)?.name||'Nicht zugeordnet'}
@@ -197,6 +221,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',(
 function chooseYear(x){if(!validYear(x)){toast('Jahr zwischen 1900 und 9999 wählen');yearControls();return}year=Number(x);render();}
 for(const id of ['yearInput','monthYearInput','fixedYearInput'])$(id).addEventListener('change',e=>chooseYear(e.target.value));
 $('monthSelect').addEventListener('change',e=>{selectedMonth=Number(e.target.value);renderMonth()});
+for(const id of ['entrySearch','entryTypeFilter','entryCategoryFilter'])$(id).addEventListener(id==='entrySearch'?'input':'change',()=>{if(page==='month')renderMonth()});
 function setTxType(t){txType=t;document.querySelectorAll('#txTypeSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.type===t));$('txCategoryRow').style.display=t==='transfer'?'none':'';$('txSubcategoryRow').style.display=t==='transfer'?'none':'';$('txFixedRow').style.display=['income','expense'].includes(t)?'block':'none';$('txTransferRow').style.display=t==='transfer'?'grid':'none';$('txAccountRow').style.display=t==='transfer'?'none':'block';$('txCategory').innerHTML=opts(Object.keys(t==='income'?INC:SUBS));setSubs();updateAccountOptions();}
 function setSubs(selected){const arr=(txType==='income'?INC:SUBS)[$('txCategory').value]||['Sonstiges'];$('txSubcategory').innerHTML=opts(arr,selected)}
 function updateAccountOptions(){const all='<option value="">Nicht zugeordnet</option>'+data.accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');$('txAccount').innerHTML=all;$('txFromAccount').innerHTML=all;$('txToAccount').innerHTML=all}
