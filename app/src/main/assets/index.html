@@ -87,7 +87,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <section id="pg-more" class="page">
  <h2 style="font-size:19px;margin:3px 0 14px">Kategorien & Sicherung</h2>
  <div class="panel"><h2>Kategorien</h2><div id="categoryCatalog"></div></div>
- <div class="panel"><h2>Datensicherung</h2><p class="sub">Regelmäßig sichern, bevor du eine alte Version deinstallierst oder das Handy wechselst. Sicherungen enthalten auch deine Kontodaten.</p><div class="stack"><button class="btn secondary full" onclick="openBackup()">Sicherung anzeigen / kopieren</button><button class="btn secondary full" onclick="openImport()">Sicherung wiederherstellen</button><button class="btn secondary full" onclick="exportCSV()">CSV exportieren</button></div></div>
+ <div class="panel"><h2>Datensicherung</h2><p class="sub">Verschlüsselte Sicherungen enthalten auch Kontodaten. Bewahre dein Sicherungspasswort außerhalb der App auf. Ohne Passwort ist eine Wiederherstellung nicht möglich.</p><div class="stack"><button class="btn secondary full" onclick="openEncryptedBackup()">Verschlüsselte Sicherung erstellen</button><button class="btn secondary full" onclick="openEncryptedImport()">Verschlüsselte Sicherung wiederherstellen</button><button class="btn ghost full" onclick="openImport()">Altes JSON-Backup importieren (unverschlüsselt)</button><button class="btn secondary full" onclick="exportCSV()">CSV exportieren (unverschlüsselt)</button></div><p class="sub">Automatische Hintergrundsicherungen sind noch nicht implementiert. Ein CSV-Export ist nicht verschlüsselt.</p></div>
  <div class="panel"><h2>Über diese App</h2><p class="sub">Offline-Haushaltsbuch, unbegrenzte Jahresauswahl, jährliche Fixbeträge, manuelle Bankkonten und Umbuchungen. Keine automatische Bankverbindung, keine Internetberechtigung. Lokaler Finanzassistent mit regelbasierter Spracherkennung; ein großes Offline-Sprachmodell ist noch nicht enthalten.</p></div>
 </section>
 </main>
@@ -161,7 +161,10 @@ try{
        throw Error('Verschlüsselte Daten fehlen; Sicherung wiederherstellen statt leere Daten anzulegen');
      raw=localStorage.getItem(KEY);
      firstNativeWrite=true;
-   }else if(typeof result==='string'&&result.startsWith('OK:'))raw=result.slice(3);
+   }else if(typeof result==='string'&&result.startsWith('OK:')){
+     raw=result.slice(3);
+     try{localStorage.setItem(SECURE_MIGRATION_FLAG,'1');localStorage.removeItem(KEY);localStorage.removeItem(LEGACY_COPY)}catch(_){}
+   }
    else throw Error('Verschlüsselter Speicher konnte nicht gelesen werden');
  }else raw=localStorage.getItem(KEY);
  if(raw){
@@ -332,12 +335,49 @@ function openAccount(id){const a=id?data.accounts.find(x=>x.id===id):null;modal(
 function askDeleteAccount(id){const a=data.accounts.find(a=>a.id===id);if(!a)return;const used=data.entries.some(e=>[e.accountId,e.fromAccountId,e.toAccountId].includes(id));if(used){toast('Konto hat Buchungen – zuerst Buchungen ändern/löschen');return}modal(`<h2>Konto löschen?</h2><p>${esc(a.name)}</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="removeAccount('${esc(id)}')">Ja, löschen</button></div>`)}
 function removeAccount(id){if(!transaction(()=>{data.accounts=data.accounts.filter(x=>x.id!==id)}))return;closeModal();renderAccounts();toast('Konto gelöscht')}
 function newTransfer(){$('txForm').reset();editingTx=null;setTxType('transfer');$('txDate').value=today();navigate('add')}
-function backupJSON(){return JSON.stringify({app:'Haushaltsbuch',exportedAt:new Date().toISOString(),...data},null,2)}
-function openBackup(){modal(`<h2>Sicherung erstellen</h2><p class="sub">Dieser Text enthält deine Finanzdaten, einschließlich optionaler IBAN. Bitte sicher aufbewahren.</p><textarea id="backupText" readonly rows="11" style="font-size:11px">${esc(backupJSON())}</textarea><div class="actions"><button class="btn secondary" onclick="copyText()">Kopieren</button><button class="btn" onclick="closeModal()">Fertig</button></div>`)}
+function backupJSON(){return JSON.stringify({app:'Haushaltsbuch',exportedAt:new Date().toISOString(),...data})}
+function backupFailure(raw){
+ const errors={'ERR:password-too-short':'Mindestens 12 Zeichen als Sicherungspasswort verwenden.','ERR:too-large':'Datenmenge ist zu groß.','ERR:encrypt-failed':'Verschlüsselung fehlgeschlagen.','ERR:invalid-format':'Unbekanntes Backup-Format.','ERR:wrong-password-or-corrupt':'Falsches Passwort oder beschädigte Sicherung.'};
+ return errors[raw]||'Sicherung fehlgeschlagen.';
+}
+function openEncryptedBackup(){
+ if(storageBlocked){toast('Speicherzugriff ist gesperrt');return}
+ if(!window.HaushaltsBackup){toast('Verschlüsselte Backups nur in der Android-App verfügbar');return}
+ modal('<h2>Verschlüsselte Sicherung erstellen</h2><p class="sub">Das Passwort wird nicht gespeichert. Mindestens 12 Zeichen verwenden. Ohne dieses Passwort kann die Sicherung nicht wiederhergestellt werden.</p><form id="encryptBackupForm" class="stack"><div class="field"><label for="bkPassword">Sicherungspasswort</label><input id="bkPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></div><div class="field"><label for="bkRepeat">Passwort wiederholen</label><input id="bkRepeat" type="password" minlength="12" maxlength="200" autocomplete="new-password" required></div><button type="submit" class="btn">Backup verschlüsseln</button></form><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button></div>');
+ $('encryptBackupForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const pass=$('bkPassword').value;
+  if(pass!==$('bkRepeat').value){toast('Die Passwörter stimmen nicht überein');return}
+  if(pass.length<12){toast('Mindestens 12 Zeichen verwenden');return}
+  const encrypted=window.HaushaltsBackup.encrypt(backupJSON(),pass);
+  if(!encrypted.startsWith('HBK1:')){toast(backupFailure(encrypted));return}
+  modal('<h2>Backup ist verschlüsselt</h2><p class="sub">Nur der folgende verschlüsselte Text wird exportiert. Speichere das Passwort separat.</p><textarea id="backupText" readonly rows="7" style="font-size:10px"></textarea><div class="actions"><button class="btn secondary" onclick="copyText()">Kopieren</button><button class="btn" id="saveEncryptedFile">Als Datei speichern</button><button class="btn secondary" onclick="closeModal()">Schließen</button></div>');
+  $('backupText').value=encrypted;
+  $('saveEncryptedFile').addEventListener('click',()=>window.HaushaltsBackup.saveEncrypted(encrypted));
+ });
+}
+function openBackup(){openEncryptedBackup()}
+function openEncryptedImport(){
+ if(!window.HaushaltsBackup){toast('Verschlüsselte Backups nur in der Android-App verfügbar');return}
+ modal('<h2>Verschlüsseltes Backup wiederherstellen</h2><p class="sub">Die aktuellen Daten werden nach Bestätigung ersetzt. Stelle sicher, dass du sie vorher gesichert hast.</p><div class="stack"><button id="chooseBackupFile" class="btn secondary" type="button">Backup-Datei auswählen</button><div class="field"><label for="encryptedImportText">Verschlüsselter Text (HBK1)</label><textarea id="encryptedImportText" rows="7" placeholder="HBK1:..."></textarea></div><div class="field"><label for="encryptedImportPassword">Backup-Passwort</label><input id="encryptedImportPassword" type="password" maxlength="200" autocomplete="off"></div><button id="decryptBackup" class="btn" type="button">Entschlüsseln und prüfen</button></div><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button></div>');
+ $('chooseBackupFile').addEventListener('click',()=>window.HaushaltsBackup.openEncrypted());
+ $('decryptBackup').addEventListener('click',()=>{
+  const text=$('encryptedImportText').value.trim(),pass=$('encryptedImportPassword').value;
+  if(!text.startsWith('HBK1:')||!pass){toast('Sicherung und Passwort angeben');return}
+  const result=window.HaushaltsBackup.decrypt(text,pass);
+  if(!result.startsWith('OK:')){toast(backupFailure(result));return}
+  verifyImport(result.slice(3));
+ });
+}
+function onEncryptedBackupLoaded(content){
+ if(!$('encryptedImportText'))openEncryptedImport();
+ if($('encryptedImportText')){$('encryptedImportText').value=content;toast('Verschlüsseltes Backup geladen')}
+}
+
 function copyText(){const e=$('backupText');e.focus();e.select();try{let ok=document.execCommand('copy');toast(ok?'Text kopiert':'Bitte manuell kopieren')}catch(_){toast('Bitte manuell kopieren')}}
 function openImport(){modal(`<h2>Sicherung wiederherstellen</h2><p class="sub danger-text">Alle aktuellen Einträge werden ersetzt. Sichere sie vorher.</p><textarea id="importText" rows="10" placeholder="Sicherungstext hier einfügen"></textarea><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="verifyImport()">Prüfen</button></div>`)}
 let importPending=null;
-function verifyImport(){try{const x=JSON.parse($('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
+function verifyImport(encryptedPlaintext){try{const x=JSON.parse(typeof encryptedPlaintext==='string'?encryptedPlaintext:$('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
  for(const f of [...x.fixedExpenses,...x.fixedIncome]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(f.id||'')||!Number.isFinite(Number(f.amount))||num(f.amount)<=0||typeof f.name!=='string'||f.name.length>120)throw Error('Ungültiger Fixbetrag')}
  for(const a of x.accounts||[]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(a.id||'')||typeof a.name!=='string'||a.name.length>90||!Number.isFinite(Number(a.openingBalance)))throw Error('Ungültiges Konto')}
  const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[]};importPending=newData;
