@@ -60,14 +60,16 @@ public class MainActivity extends Activity {
         pendingEncryptedBackup = ciphertext;
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true); // Prefer local device storage only.
         intent.setType("application/octet-stream");
-        intent.putExtra(Intent.EXTRA_TITLE, "Haushaltsbuch-Backup.hbk");
+        intent.putExtra(Intent.EXTRA_TITLE, "Haushaltsbuch-Backup-" + new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.GERMANY).format(new java.util.Date()) + ".hbk");
         startActivityForResult(intent, SAVE_BACKUP);
     }
 
     public void chooseBackupSource() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true); // Prefer local device storage only.
         intent.setType("*/*");
         startActivityForResult(intent, OPEN_BACKUP);
     }
