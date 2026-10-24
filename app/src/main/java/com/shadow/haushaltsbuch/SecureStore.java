@@ -61,7 +61,9 @@ public final class SecureStore {
 
     @JavascriptInterface
     public synchronized String read() {
-        if (!storage.getBaseFile().exists()) return "EMPTY";
+        // AtomicFile can recover an interrupted write from a legacy .bak file.
+        if (!storage.getBaseFile().exists()
+            && !new File(storage.getBaseFile().getPath() + ".bak").exists()) return "EMPTY";
         try {
             byte[] blob;
             try (FileInputStream in = storage.openRead()) {

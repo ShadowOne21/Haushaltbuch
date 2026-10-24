@@ -376,13 +376,26 @@ function onEncryptedBackupLoaded(content){
 
 function copyText(){const e=$('backupText');e.focus();e.select();try{let ok=document.execCommand('copy');toast(ok?'Text kopiert':'Bitte manuell kopieren')}catch(_){toast('Bitte manuell kopieren')}}
 function openImport(){modal(`<h2>Sicherung wiederherstellen</h2><p class="sub danger-text">Alle aktuellen Einträge werden ersetzt. Sichere sie vorher.</p><textarea id="importText" rows="10" placeholder="Sicherungstext hier einfügen"></textarea><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="verifyImport()">Prüfen</button></div>`)}
-let importPending=null;
+let importPending=null, importPendingEncrypted=false;
 function verifyImport(encryptedPlaintext){try{const x=JSON.parse(typeof encryptedPlaintext==='string'?encryptedPlaintext:$('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
  for(const f of [...x.fixedExpenses,...x.fixedIncome]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(f.id||'')||!Number.isFinite(Number(f.amount))||num(f.amount)<=0||typeof f.name!=='string'||f.name.length>120)throw Error('Ungültiger Fixbetrag')}
  for(const a of x.accounts||[]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(a.id||'')||typeof a.name!=='string'||a.name.length>90||!Number.isFinite(Number(a.openingBalance)))throw Error('Ungültiges Konto')}
- const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[]};importPending=newData;
+ const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[]};importPending=newData;importPendingEncrypted=typeof encryptedPlaintext==='string';
  modal(`<h2>Wirklich wiederherstellen?</h2><p>Es werden ${newData.entries.length} Buchungen, ${newData.fixedExpenses.length+newData.fixedIncome.length} Fixbeträge und ${newData.accounts.length} Konten importiert. Die aktuellen Daten werden überschrieben.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="restoreConfirmed()">Ja, ersetzen</button></div>`)}catch(err){toast('Importfehler: '+err.message)}}
-function restoreConfirmed(){if(!importPending)return;const copy=importPending;if(!transaction(()=>{data=copy}))return;importPending=null;closeModal();render();toast('Sicherung wiederhergestellt')}
+function restoreConfirmed(){
+ if(!importPending)return;
+ const copy=importPending;
+ if(storageBlocked){
+  // Explicitly allow recovery of an unreadable native store only after a
+  // password-authenticated encrypted backup was decoded and confirmed.
+  if(!nativeSecureStore||!importPendingEncrypted){toast('Bei Speicherfehler nur verschlüsseltes Backup wiederherstellen');return}
+  if(!nativeSecureStore.write(JSON.stringify(copy))){showError('Wiederherstellung fehlgeschlagen: sicherer Speicher nicht beschreibbar');return}
+  data=copy;storageBlocked=false;loadingFailure='';
+  $('errorMessage').style.display='none';
+  try{localStorage.setItem(SECURE_MIGRATION_FLAG,'1');localStorage.removeItem(KEY);localStorage.removeItem(LEGACY_COPY)}catch(_){}
+ }else if(!transaction(()=>{data=copy}))return;
+ importPending=null;importPendingEncrypted=false;closeModal();render();toast('Sicherung wiederhergestellt');
+}
 function exportCSV(){const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';const rows=[['Datum','Typ','Kategorie','Unterkategorie','Beschreibung','Betrag','Konto','Von','Nach','Fixzahlung']].concat(data.entries.map(e=>[e.date,e.type,e.category,e.subcategory,e.description,e.amount,accountName(e.accountId),accountName(e.fromAccountId),accountName(e.toAccountId),e.excludeFromTotals?'Ja':'Nein']));const csv='\uFEFF'+rows.map(r=>r.map(q).join(';')).join('\r\n');modal(`<h2>CSV exportieren</h2><p class="sub">Text kopieren und als CSV-Datei speichern.</p><textarea id="backupText" readonly rows="11" style="font-size:11px">${esc(csv)}</textarea><div class="actions"><button class="btn secondary" onclick="copyText()">Kopieren</button><button class="btn" onclick="closeModal()">Fertig</button></div>`)}
 
 // Finance chat stays in memory only; no raw finance records leave this WebView.
