@@ -125,6 +125,10 @@ const INC={
 'Sonstige Einnahmen':['Sonstiges']};
 const KEY='de.haushaltsbuch.v1';
 const LEGACY_COPY='de.haushaltsbuch.v1.vor_update';
+const SECURE_MIGRATION_FLAG='de.haushaltsbuch.secure.migrated';
+const nativeSecureStore=window.HaushaltsSecureStore && typeof window.HaushaltsSecureStore.read==='function'
+    && typeof window.HaushaltsSecureStore.write==='function' ? window.HaushaltsSecureStore : null;
+let storageBlocked=false;
 const DEFAULT=()=>({schema:2,fixedExpenses:[],fixedIncome:[],entries:[],accounts:[]});
 const $=id=>document.getElementById(id);
 const euro=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
@@ -146,20 +150,56 @@ const opts=(xs,selected)=>xs.map(x=>`<option value="${esc(x)}"${String(x)===Stri
 let data=DEFAULT(),page='overview',year=new Date().getFullYear(),selectedMonth=new Date().getMonth(),txType='expense',editingTx=null;
 let loadingFailure='';
 try{
- const raw=localStorage.getItem(KEY);
+ // Native APK: never fall back to plaintext when the secure bridge is missing.
+ if(location.protocol==='file:' && /\bAndroid\b/i.test(navigator.userAgent) && !nativeSecureStore)
+   throw Error('Sicherer Android-Speicher nicht verfügbar');
+ let raw, firstNativeWrite=false;
+ if(nativeSecureStore){
+   const result=nativeSecureStore.read();
+   if(result==='EMPTY'){
+     if(localStorage.getItem(SECURE_MIGRATION_FLAG)==='1')
+       throw Error('Verschlüsselte Daten fehlen; Sicherung wiederherstellen statt leere Daten anzulegen');
+     raw=localStorage.getItem(KEY);
+     firstNativeWrite=true;
+   }else if(typeof result==='string'&&result.startsWith('OK:'))raw=result.slice(3);
+   else throw Error('Verschlüsselter Speicher konnte nicht gelesen werden');
+ }else raw=localStorage.getItem(KEY);
  if(raw){
   const p=JSON.parse(raw);
   if(!p||!Array.isArray(p.entries)||!Array.isArray(p.fixedExpenses)||!Array.isArray(p.fixedIncome))throw Error('Ungültiges Speicherformat');
   if(Number(p.schema)!==2){
-   try{if(!localStorage.getItem(LEGACY_COPY))localStorage.setItem(LEGACY_COPY,raw)}catch(_){}
+   try{if(!nativeSecureStore && !localStorage.getItem(LEGACY_COPY))localStorage.setItem(LEGACY_COPY,raw)}catch(_){}
    data={schema:2,entries:p.entries.map(e=>({...e})),fixedExpenses:p.fixedExpenses.map(f=>({...f,year:year})),fixedIncome:p.fixedIncome.map(f=>({...f,year:year})),accounts:[]};
   }else data={...DEFAULT(),...p,accounts:Array.isArray(p.accounts)?p.accounts:[]};
  }
-}catch(e){loadingFailure='Vorhandene Daten konnten nicht geladen werden: '+e.message}
+ if(firstNativeWrite){
+   if(!nativeSecureStore.write(JSON.stringify(data)))
+     throw Error('Sichere Datenübernahme fehlgeschlagen – ursprüngliche Daten bleiben erhalten');
+   try{
+     localStorage.setItem(SECURE_MIGRATION_FLAG,'1');
+     localStorage.removeItem(KEY);
+     localStorage.removeItem(LEGACY_COPY);
+   }catch(_){/* encrypted file takes priority on next launch */}
+ }
+}catch(e){storageBlocked=true;loadingFailure='Datenzugriff gesperrt: '+e.message}
 function showError(text){const el=$('errorMessage');el.style.display='block';el.textContent=text;}
 function toast(text){const el=$('toast');el.textContent=text;el.style.display='block';clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>el.style.display='none',2500)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){showError('Speichern fehlgeschlagen: '+e.message);return false}}
-function transaction(fn){let old=JSON.stringify(data);fn();if(!save()){data=JSON.parse(old);return false}return true}
+function save(){
+ if(storageBlocked){showError('Speichern gesperrt: verschlüsselte Daten konnten nicht geladen werden');return false}
+ try{
+  if(nativeSecureStore){
+   if(!nativeSecureStore.write(JSON.stringify(data)))throw Error('Android-Keystore-Speicherung fehlgeschlagen');
+  }else localStorage.setItem(KEY,JSON.stringify(data));
+  return true;
+ }catch(e){showError('Speichern fehlgeschlagen: '+e.message);return false}
+}
+function transaction(fn){
+ if(storageBlocked){showError('Speichern gesperrt. Vorhandene Daten bitte nicht überschreiben.');return false}
+ let old=JSON.stringify(data);
+ try{fn()}catch(e){data=JSON.parse(old);showError('Änderung fehlgeschlagen');return false}
+ if(!save()){data=JSON.parse(old);return false}
+ return true;
+}
 function fixedFor(t,y){return data[t==='expense'?'fixedExpenses':'fixedIncome'].filter(f=>Number(f.year)===Number(y))}
 function activeFixed(f,m){return (Number(f.startMonth)||1)<=m+1&&(Number(f.endMonth)||12)>=m+1}
 function fixedForMonth(t,y,m){return fixedFor(t,y).filter(f=>activeFixed(f,m))}
