@@ -12,11 +12,31 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 - Manuell verwaltete Bankkonten, Bargeld und Umbuchungen
 - Einträge bearbeiten und nach Bestätigung löschen
 - Regelbasierter Offline-Finanzassistent für definierte Fragen
-- Manuelle Datensicherung und Wiederherstellung
+- Verschlüsselte Android-Datenspeicherung über **Android Keystore + AES-256-GCM + AtomicFile**
+- Passwortverschlüsselte **manuelle** Backups (HBK1: AES-256-GCM, PBKDF2-HMAC-SHA256 mit 310.000 Iterationen, zufälliger Salt/Nonce)
+- Offline-Dateiauswahl für das verschlüsselte Backup und dessen Wiederherstellung
+- Migration bisheriger unverschlüsselter WebView-Daten beim ersten erfolgreichen Start (Original erst danach logisch entfernt)
 
-**Noch nicht implementiert:** generatives Sprachmodell auf dem Gerät, verschlüsselte lokale Datenbank, biometrische App-Sperre und verlässlich automatisch verschlüsselte Hintergrund-Backups.
+**Noch nicht implementiert:** generatives lokales Sprachmodell, biometrische App-Sperre, automatische tägliche/wöchentliche verschlüsselte Hintergrund-Backups und eine native Room-Datenbank.
 
-**Sicherheit:** Finanzdaten liegen bisher im WebView-`localStorage`; nicht für echte Onlinebanking-PIN/TAN/Passwörter verwenden. Es gibt keine `INTERNET`-Berechtigung im Manifest.
+**Sicherheitsstatus:** Die neue verschlüsselte Datenspeicherung und Backup-Funktion wurden in den Quellcode integriert, sind aber **noch nicht auf realen Android-Geräten und nicht durch einen bestätigten SDK-Build geprüft**. Deshalb weiterhin **kein Einsatz für sensible Onlinebanking-Zugangsdaten**. Der Browser-Testmodus kann weiterhin `localStorage` für Testdaten nutzen; die native APK benötigt den Keystore-Bridge. Die App fordert keine `INTERNET`-Berechtigung an.
+
+
+
+## Sicherheits- und Backup-Architektur (Entwicklungsstand)
+- `SecureStore.java` speichert Finanzdaten verschlüsselt unter `getNoBackupFilesDir()`. Ein nicht lesbarer Speicher sperrt Änderungen, statt Daten durch leere Datensätze zu ersetzen.
+- Der Keystore-Schlüssel kann nicht als Backup exportiert werden. Für Gerätewechsel müssen stattdessen **passwortgeschützte HBK1-Sicherungen** erstellt werden.
+- `PortableBackup.java` übernimmt portable AES-GCM-Verschlüsselung. Das Wiederherstellungspasswort wird nicht in der App gespeichert. Falsche Passwörter oder veränderte Dateien werden abgewiesen.
+- `BackupBridge.java` und die Android-Dateiauswahl speichern/lesen nur den **verschlüsselten** Backuptext. Wähle einen lokalen Geräteordner; je nach Android-Dokumentanbieter kann ein externer Speicheranbieter angeboten werden, auch wenn die App lokale Auswahl anfordert.
+- **Achtung:** Der weiterhin verfügbare CSV-Export und Import alter JSON-Sicherungen sind **unverschlüsselt**. Nicht öffentlich teilen oder unsicher speichern.
+- Beim ersten Update wird altes `localStorage` nach erfolgreicher Verschlüsselung aus dem logischen Speicher entfernt. Verbleibende physische Fragmente älterer WebView-Dateien können nicht garantiert sicher gelöscht werden.
+- Eine App-Sperre und Sicherheitsprüfung gegen manipulierte/kompromittierte Geräte stehen noch aus.
+
+## Entwicklerprüfungen der Sicherheitsfunktionen
+```bash
+python -m unittest discover -s tests -p test_secure_storage_ui.py -v
+```
+Die neuen Browser-Regressionstests simulieren die **Android-Bridges**; sie sind **kein kryptographischer Android-Integrationstest**. Vor einem Release sind Keystore-Tests auf echten Geräten, Datenmigrationen, die Backup-Wiederherstellung auf einem zweiten Gerät sowie Tests für beschädigte Dateien und Passwörter erforderlich.
 
 ## Versions- und Update-Kompatibilität
 - `applicationId = com.shadow.haushaltsbuch.plus` (unverändert)
