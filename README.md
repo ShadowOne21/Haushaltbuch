@@ -15,6 +15,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - Regelbasierter Offline-Finanzassistent für definierte Fragen
 - Zusätzliche read-only FinanceFacts-Schnittstelle für Jahresvergleiche und Monatsverläufe mit expliziten Datenlücken (Vorbereitung auf generative Offline-KI)
 - Verschlüsselte Android-Datenspeicherung über **Android Keystore + AES-256-GCM + AtomicFile**
+- Wiederkehrende Offline-Backups dokumentieren verlorene Ordnerberechtigungen im Status und vermeiden ständige Wiederholungsversuche (neuer Entwicklungsstand)
 - Passwortverschlüsselte **manuelle** Backups (HBK1: AES-256-GCM, PBKDF2-HMAC-SHA256 mit 310.000 Iterationen, zufälliger Salt/Nonce)
 - Offline-Dateiauswahl für das verschlüsselte Backup und dessen Wiederherstellung
 - Migration bisheriger unverschlüsselter WebView-Daten beim ersten erfolgreichen Start (Original erst danach logisch entfernt)

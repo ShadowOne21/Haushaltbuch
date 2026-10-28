@@ -47,6 +47,13 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - Lokaler Host-JDK-Durchlauf einer entsprechenden Implementierung mit **16 Testszenarien erfolgreich**; die vollständige GitHub-Testdatei `tests/jvm/ModelFileRecoveryTest.java` ist zusätzlich in den `static`-Job eingebunden.
 - Ein erfolgreicher Android-Gradle-Build und echte Android-Modellimporte sind nach wie vor **nicht bestätigt**.
 
+## Automatische Backups: Fehler bei verlorenem Ordnerzugriff (28.10.2026)
+- Der `AutoBackupWorker` führt den täglichen bzw. wöchentlichen WorkManager-Auftrag **einmal pro normaler Periode** aus. Ein dauerhaft ungültiger Ordner oder eine entzogene Schreibberechtigung führt nicht mehr zu wiederholten exponentiellen Kurzzeit-Retries.
+- `AutomaticBackup.perform()` dokumentiert das Problem weiterhin in `lastError`. Die Einstellungen zeigen den letzten Fehler und empfehlen, lokalen Zielordner und Schreibrechte erneut auszuwählen.
+- WorkManager-`Result.success()` bezeichnet in diesem Fall ausschließlich den Abschluss **des periodischen Ausführungsversuchs** und ist **kein Beleg einer erfolgreichen Backup-Datei**. Tatsächliche Erfolge werden separat in `lastSuccess` gespeichert; eine falsche Erfolgsmeldung bei fehlender Sicherung ist zu vermeiden.
+- Ein statischer Regressionstest untersagt `Result.retry()` in `AutoBackupWorker`. Echte Android-Hintergrundausführung muss weiterhin auf Geräten geprüft werden.
+- Die Kontoinformation im UI wurde an die native verschlüsselte Speicherung angepasst; der Browser-Testmodus verwendet weiterhin gegebenenfalls unverschlüsselten lokalen Test-Speicher.
+
 ## Noch NICHT bestätigt
 - [ ] Android-APK mit tatsächlicher SDK-/Gradle-Kompilierung gebaut.
 - [ ] GitHub-Actions-Job mit grünem Resultat nachgewiesen.
