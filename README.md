@@ -17,7 +17,7 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 - Offline-Dateiauswahl für das verschlüsselte Backup und dessen Wiederherstellung
 - Migration bisheriger unverschlüsselter WebView-Daten beim ersten erfolgreichen Start (Original erst danach logisch entfernt)
 
-**Noch nicht implementiert:** generatives lokales Sprachmodell, biometrische App-Sperre und eine native Room-Datenbank. **Automatische tägliche/wöchentliche Backups sind nun im Code enthalten, aber Android-Build und Gerätetest sind weiterhin ausstehend.**
+**Noch nicht implementiert:** generatives lokales Sprachmodell und eine native Room-Datenbank. **Automatische tägliche/wöchentliche Backups und die native App-Sperre sind nun im Code enthalten**, aber Android-Build und Gerätetests stehen noch aus.
 
 **Sicherheitsstatus:** Die neue verschlüsselte Datenspeicherung und Backup-Funktion wurden in den Quellcode integriert, sind aber **noch nicht auf realen Android-Geräten und nicht durch einen bestätigten SDK-Build geprüft**. Deshalb weiterhin **kein Einsatz für sensible Onlinebanking-Zugangsdaten**. Der Browser-Testmodus kann weiterhin `localStorage` für Testdaten nutzen; die native APK benötigt den Keystore-Bridge. Die App fordert keine `INTERNET`-Berechtigung an.
 
@@ -30,7 +30,18 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 - `BackupBridge.java` und die Android-Dateiauswahl speichern/lesen nur den **verschlüsselten** Backuptext. Wähle einen lokalen Geräteordner; je nach Android-Dokumentanbieter kann ein externer Speicheranbieter angeboten werden, auch wenn die App lokale Auswahl anfordert.
 - **Achtung:** Der weiterhin verfügbare CSV-Export und Import alter JSON-Sicherungen sind **unverschlüsselt**. Nicht öffentlich teilen oder unsicher speichern.
 - Beim ersten Update wird altes `localStorage` nach erfolgreicher Verschlüsselung aus dem logischen Speicher entfernt. Verbleibende physische Fragmente älterer WebView-Dateien können nicht garantiert sicher gelöscht werden.
-- Eine App-Sperre und Sicherheitsprüfung gegen manipulierte/kompromittierte Geräte stehen noch aus.
+- Eine native App-Sperre durch Biometrie/Geräte-PIN ist jetzt im Entwicklungsbranch implementiert; eine Sicherheitsprüfung gegen kompromittierte Geräte steht noch aus.
+
+## Native App-Sperre (28.10.2026, noch nicht auf Geräten geprüft)
+
+- Die App verlangt eine **bereits konfigurierte sichere Android-Bildschirmsperre** (PIN, Muster oder Passwort). Ohne sichere Gerätesperre bleiben die Finanzdaten in der App verschlossen. Eine eigene App-PIN wird **nicht** gespeichert.
+- Android 11 und neuer: `androidx.biometric:biometric:1.1.0` verwendet `BIOMETRIC_STRONG | DEVICE_CREDENTIAL`, also starke Biometrie oder die Geräte-PIN.
+- Android 9–10: starke Biometrie, falls verfügbar, mit System-PIN als Alternative. Android 7–8: Bestätigung über die sichere Android-Gerätesperre.
+- `AppLockController.java` startet die Authentifizierung vor dem ersten Laden der WebView. Beim Wechsel in den Hintergrund wird die Finanzansicht sofort ausgeblendet und beim erneuten Öffnen eine Anmeldung verlangt.
+- `FLAG_SECURE` erschwert Screenshots, Bildschirmaufnahmen und Einblicke über die Liste zuletzt verwendeter Apps.
+- Verschlüsselte Backups laufen weiterhin über den unabhängigen Hintergrunddienst: Die App-Sperre verhindert **nur den Zugriff auf die Benutzeroberfläche** und ist kein Ersatz für die verschlüsselte Speicherung oder einen hardware-authentifizierten Schlüssel pro Datenlesevorgang.
+- JavaScript-Rückmeldungen von Android-Dateiauswahl und Backup-Setup werden bei gesperrter Anzeige bis zur Entsperrung zurückgestellt.
+- **Verpflichtende Tests vor Freigabe:** Fingerabdruck/Face/PIN, fehlende Geräte-PIN, Abbruch, Rückkehr aus Hintergrund, Bildschirmaufnahme, Android 7–15+ sowie Dateien auswählen bei zwischenzeitlicher Sperre. Ein erfolgreicher Android-Build und echte Gerätetests wurden noch nicht bestätigt.
 
 ## Automatische verschlüsselte Offline-Backups (neu im Entwicklungsbranch)
 - `AutomaticBackup.java` und `AutoBackupWorker.java` verwenden Android WorkManager 2.11.2. Es wird ein **täglicher oder wöchentlicher** Sicherungsauftrag mit einer anfänglichen Verzögerung zur gewünschten Gerätezeit eingerichtet.
