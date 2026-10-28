@@ -71,6 +71,47 @@ class ProjectContractTests(unittest.TestCase):
         self.assertNotIn('.putString("password"',scheduler)
         self.assertNotIn('NetworkType.CONNECTED',scheduler)
 
+    def test_native_app_lock_is_fail_closed_and_offline(self):
+        gradle=(ROOT/'app/build.gradle').read_text()
+        self.assertIn("androidx.biometric:biometric:1.1.0",gradle)
+        manifest=ET.parse(ROOT/'app/src/main/AndroidManifest.xml').getroot()
+        permission_names={e.attrib.get(A+'name') for e in manifest.findall('uses-permission')}
+        self.assertIn('android.permission.USE_BIOMETRIC',permission_names)
+        self.assertNotIn('android.permission.INTERNET',permission_names)
+        base=ROOT/'app/src/main/java/com/shadow/haushaltsbuch'
+        activity=(base/'MainActivity.java').read_text()
+        lock=(base/'AppLockController.java').read_text()
+        self.assertIn('extends FragmentActivity',activity)
+        self.assertIn('FLAG_SECURE',activity)
+        self.assertIn('new AppLockController(this, appRoot,',activity)
+        self.assertIn('void onPause()',activity)
+        self.assertIn('appLock.onPause()',activity)
+        self.assertIn('view.setVisibility(View.INVISIBLE)',activity)
+        self.assertIn('private void showProtectedContent()',activity)
+        self.assertIn('private void initializeWebView()',activity)
+        self.assertIn('view.loadUrl("file:///android_asset/index.html")',activity)
+        self.assertLess(activity.index('new AppLockController(this, appRoot,'),
+                        activity.index('private void initializeWebView()'))
+        self.assertIn('runJavascriptWhenUnlocked(',activity)
+        self.assertIn('appLock.onCredentialActivityResult(requestCode, resultCode)',activity)
+        self.assertIn('appLock.isUnlocked()',activity)
+        self.assertIn('keyguard.isDeviceSecure()',lock)
+        self.assertIn('if (!hasDeviceLock())',lock)
+        self.assertIn('Build.VERSION.SDK_INT >= 30',lock)
+        self.assertIn('BiometricManager.Authenticators.BIOMETRIC_STRONG',lock)
+        self.assertIn('BiometricManager.Authenticators.DEVICE_CREDENTIAL',lock)
+        self.assertIn('Build.VERSION.SDK_INT >= 28',lock)
+        self.assertIn('KeyguardManager',lock)
+        self.assertIn('createConfirmDeviceCredentialIntent(',lock)
+        self.assertIn('onAuthenticationSucceeded(',lock)
+        self.assertIn('onAuthenticationError(',lock)
+        self.assertIn('onCredentialActivityResult(',lock)
+        self.assertIn('cover.setVisibility(View.VISIBLE)',lock)
+        self.assertIn('cover.setVisibility(View.GONE)',lock)
+        self.assertIn('showContent.run()',lock)
+        self.assertIn('hideContent.run()',lock)
+        self.assertNotIn('SharedPreferences',lock)
+
     def test_sensitive_file_ignore_patterns(self):
         ignored=(ROOT/'.gitignore').read_text()
         for ext in ('*.jks','*.keystore','*.db','*.apk'):
