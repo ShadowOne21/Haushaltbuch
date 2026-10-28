@@ -52,7 +52,14 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn('"com.android.externalstorage.documents"',scheduler)
         self.assertIn('takePersistableUriPermission',activity)
         self.assertIn('ACTION_OPEN_DOCUMENT_TREE',activity)
-        self.assertIn('getNoBackupFilesDir()', (base/'SecureStore.java').read_text())
+        secure=(base/'SecureStore.java').read_text()
+        self.assertIn('getNoBackupFilesDir()', secure)
+        # Android Keystore refuses caller-selected GCM IVs when randomized encryption
+        # is required. The IV must be obtained from Cipher.getIV() after init().
+        self.assertIn('cipher.init(Cipher.ENCRYPT_MODE, key());',secure)
+        self.assertIn('byte[] nonce = cipher.getIV();',secure)
+        self.assertIn('aes.init(Cipher.ENCRYPT_MODE, wrapKey());',scheduler)
+        self.assertIn('byte[] nonce = aes.getIV();',scheduler)
         self.assertIn('PortableBackup.encryptWithDerivedKey',scheduler)
         self.assertIn('new SecureStore(context).read()',scheduler)
         self.assertIn('extends Worker',worker)
