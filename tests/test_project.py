@@ -152,7 +152,13 @@ class ProjectContractTests(unittest.TestCase):
         self.assertNotIn("if(!confirm('Nur eine vertrauenswürdige",html)
         self.assertIn("onLocalModelAnswer(",html)
         self.assertIn("llmRequestPending",html)
-        self.assertIn("Generierte",html) if "Generierte" in html else None
+        self.assertIn('Lokale KI-Erklärung (nicht geprüft)',html)
+        self.assertIn('containsSensitiveFinancialIdentifier(text)',html)
+        self.assertIn('OpenableColumns.SIZE',model)
+        self.assertIn('KEEP_FREE_BYTES',model)
+        self.assertIn('SPACE_CHECK_INTERVAL',model)
+        self.assertIn('expectedSize > MAX_BYTES',model)
+        self.assertIn('low_storage',model)
         self.assertFalse((ROOT/'app/src/main/assets/model.litertlm').exists())
         manifest=ET.parse(ROOT/'app/src/main/AndroidManifest.xml').getroot()
         self.assertFalse(any(p.attrib.get(A+'name')=='android.permission.INTERNET'
@@ -160,7 +166,7 @@ class ProjectContractTests(unittest.TestCase):
 
     def test_sensitive_file_ignore_patterns(self):
         ignored=(ROOT/'.gitignore').read_text()
-        for ext in ('*.jks','*.keystore','*.db','*.apk'):
+        for ext in ('*.jks','*.keystore','*.db','*.apk','*.hbk','*.litertlm','*.gguf'):
             self.assertIn(ext, ignored)
 
 if __name__=='__main__':
