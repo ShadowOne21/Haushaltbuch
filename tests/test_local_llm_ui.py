@@ -59,6 +59,8 @@ class LocalLlmUiTests(unittest.TestCase):
                 chat=page.locator('#aiMessages').inner_text()
                 self.assertIn('unterdrückt',chat)
                 self.assertNotIn('3.000 Euro',chat)
+                page.evaluate("onLocalModelAnswer(true,'Du hast ٥٠٠ Euro verfügbar.')")
+                self.assertNotIn('٥٠٠ Euro',page.locator('#aiMessages').inner_text())
                 self.assertEqual(requests,[])
                 self.assertEqual(errors,[])
             finally:
