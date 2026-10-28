@@ -366,6 +366,7 @@ function formatAutoStatus(status){
  const time=String(status.hour).padStart(2,'0')+':'+String(status.minute).padStart(2,'0');
  let result=(status.frequency==='weekly'?'Wöchentlich ('+(days[status.weekday]||'Sonntag')+')':'Täglich')+' · ungefähr '+time+' Uhr';
  if(status.keep&&[7,14,30].includes(status.keep))result+='\nMaximal '+status.keep+' automatische Sicherungen im aktuellen Ordner ('+(status.trackedCount||0)+' erfasst).';
+ if(status.nextScheduledAt)result+='\nNächster geplanter Start: '+new Date(status.nextScheduledAt).toLocaleString('de-DE')+' (Android kann verzögern)';
  if(status.lastSuccess)result+='\nLetzte Sicherung: '+new Date(status.lastSuccess).toLocaleString('de-DE');
  if(status.lastError)result+='\nLetzter Fehler: '+String(status.lastError)+'\nBitte den lokalen Sicherungsordner und die Schreibberechtigung prüfen. Bei dauerhaftem Fehler Sicherung neu einrichten.';
  return result;
@@ -387,7 +388,7 @@ function openAutomaticBackup(){
  const freq=state.enabled?state.frequency:'off';
  const time=String(state.hour??20).padStart(2,'0')+':'+String(state.minute??0).padStart(2,'0');
  const days=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
- modal('<h2>Automatische Sicherung</h2><p class="sub">Verschlüsselt im lokalen Ordner. Nach einer geprüften neuen Sicherung werden ältere, von dieser Konfiguration erfasste automatische Backups über der gewählten Grenze gelöscht. Manuelle und umbenannte Dateien bleiben erhalten. Android kann später als geplant starten.</p>'
+ modal('<h2>Automatische Sicherung</h2><p class="sub">Verschlüsselt im lokalen Ordner. Nach einer geprüften neuen Sicherung werden ältere, von dieser Konfiguration erfasste automatische Backups über der gewählten Grenze gelöscht. Manuelle und umbenannte Dateien bleiben erhalten. Android kann später als geplant starten. Die App plant nach jedem Lauf neu und berücksichtigt Zeitzonen- und Sommerzeitwechsel.</p>'
  +'<div class="stack"><div class="field"><label for="autoFrequency">Häufigkeit</label><select id="autoFrequency"><option value="off">Aus</option><option value="daily">Täglich</option><option value="weekly">Wöchentlich</option></select></div>'
  +'<div id="autoEnableFields" class="stack"><div class="field" id="autoWeekdayBox"><label for="autoWeekday">Wochentag</label><select id="autoWeekday">'
  +days.map((d,i)=>'<option value="'+(i+1)+'">'+d+'</option>').join('')+'</select></div>'

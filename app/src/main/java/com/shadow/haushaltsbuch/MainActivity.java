@@ -41,6 +41,8 @@ public class MainActivity extends FragmentActivity {
         // Hide financial data in screenshots, screen recording and the task switcher.
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,
                 WindowManager.LayoutParams.FLAG_SECURE);
+        // Migrate older periodic backup work without needing a new password.
+        AutomaticBackup.reconcileSchedule(getApplicationContext());
         appRoot = new FrameLayout(this);
         setContentView(appRoot);
 
