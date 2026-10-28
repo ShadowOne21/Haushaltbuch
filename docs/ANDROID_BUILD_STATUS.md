@@ -1,0 +1,53 @@
+# Android-Build- und Integrationsstatus
+
+Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
+
+## Bereits überprüft
+- Android-App-ID: `com.shadow.haushaltsbuch.plus` (unverändert).
+- App-Name: `Haushaltsbuch` (unverändert).
+- Versionsstand: `versionName=0.1`, `versionCode=5`.
+- Kotlin 2.4.21 ist veröffentlicht und laut offizieller Kotlin-Kompatibilitätstabelle mit Gradle 8.10.2 sowie Android Gradle Plugin 8.7.3 vereinbar.
+- LiteRT-LM-Android 0.18.0 und WorkManager 2.11.2 sind veröffentlichte Bibliotheksversionen.
+- Die Kotlin-Engineinitialisierung liegt in einem einzelnen Hintergrund-Executor; `Engine.close()` wird nur nach erfolgreicher `initialize()` verwendet.
+- Die LiteRT-Message-Antwort wird über `Message.toString()` abgerufen (Quelle: offizielle Klasse `Message.kt`).
+- JavaScript-Syntax der Inline- und Assistant-Skripte geprüft; 30 unabhängige Node-Assertions zu `FinanceFacts` erfolgreich.
+- Keine INTERNET-Berechtigung im Projektmanifest.
+- Keine Modellgewichte, Keystores oder privaten Finanzdaten im Quellcode.
+
+## Noch NICHT bestätigt
+- [ ] Android-APK mit tatsächlicher SDK-/Gradle-Kompilierung gebaut.
+- [ ] GitHub-Actions-Job mit grünem Resultat nachgewiesen.
+- [ ] Kotlin-/Java-Interop und AndroidX-Abhängigkeiten in einem echten Android-Projekt kompiliert.
+- [ ] Eine reale `.litertlm`-Datei importiert und erfolgreich initialisiert.
+- [ ] Echte Modellantwort nach Fingerabdruck-/PIN-Entsperrung.
+- [ ] Verschlüsselung, manuelle und automatische Backups, Datenmigration und Wiederherstellung auf zwei Geräten.
+- [ ] Signaturmigrationsweg für bisher installierte Test-APKs.
+- [ ] RAM-/Performance-Messung, deutsche/arabische Modellqualität, Qualität generierter Finanzantworten.
+
+## Build auf einem Entwicklungsrechner / GitHub Actions
+
+Benötigt:
+- Android SDK 35 inklusive Platform/Build Tools und Gradle Android SDK-Lizenzen
+- JDK 17
+- Gradle 8.10.2
+- Internetzugang nur während des BUILDs für Google Maven/Gradle-Dependencies
+- Für Unit-/Browser-Regression: Python 3, Node 22, Playwright/Chromium
+
+```bash
+python -m unittest discover -s tests -p test_project.py -v
+node --check app/src/main/assets/assistant.js
+node --check app/src/main/assets/finance-facts.js
+node tests/test_finance_facts.cjs
+gradle --no-daemon :app:assembleDebug --stacktrace
+```
+
+Das Repository hat bereits den Workflow `.github/workflows/android-ci.yml` (Push nach develop/** und PR nach main). GitHub-Actions-Läufe konnten in der aktuellen Sitzung nicht als erfolgreich bestätigt werden. Die CI-Datei oder ein Commit allein beweisen **keinen** erfolgreichen Build. Falls keine Läufe erscheinen: GitHub Actions-Berechtigungen prüfen.
+
+Offizielle Dokumentation:
+- Kotlin/AGP-Kompatibilität: https://kotlinlang.org/docs/gradle-configure-project.html
+- LiteRT-LM Kotlin: https://github.com/google-ai-edge/LiteRT-LM/blob/main/docs/api/kotlin/getting_started.md
+- LiteRT-LM Message: https://github.com/google-ai-edge/LiteRT-LM/blob/main/kotlin/java/com/google/ai/edge/litertlm/Message.kt
+- WorkManager: https://developer.android.com/jetpack/androidx/releases/work
+
+## Wichtige Freigaberegel
+`main` und ein Release-Tag dürfen erst nach erfolgreichem Build, Gesamt-Akzeptanztest und gesicherter Signatur-/Datenmigration geändert werden. Debug-APKs aus GitHub Actions sind nicht automatisch Updates bestehender, anders signierter Installationen. Der ursprüngliche Signaturschlüssel gehört niemals in GitHub.
