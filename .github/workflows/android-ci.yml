@@ -91,6 +91,8 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
       - name: Compile app with exact pinned dependencies
         run: gradle --no-daemon :app:assembleDebug --stacktrace
+      - name: Verify actual debug APK content and offline policy
+        run: bash tests/verify_debug_apk.sh
       - uses: actions/upload-artifact@v4
         if: success()
         with:
