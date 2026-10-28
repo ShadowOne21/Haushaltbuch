@@ -36,6 +36,34 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn('de.haushaltsbuch.v1',html)
         self.assertNotIn('<script src="https://', html)
 
+    def test_automatic_backup_is_local_encrypted_and_scheduled(self):
+        gradle=(ROOT/'app/build.gradle').read_text()
+        self.assertIn("androidx.work:work-runtime:2.11.2",gradle)
+        base=ROOT/'app/src/main/java/com/shadow/haushaltsbuch'
+        scheduler=(base/'AutomaticBackup.java').read_text()
+        worker=(base/'AutoBackupWorker.java').read_text()
+        portable=(base/'PortableBackup.java').read_text()
+        activity=(base/'MainActivity.java').read_text()
+        bridge=(base/'BackupBridge.java').read_text()
+        html=(ROOT/'app/src/main/assets/index.html').read_text()
+        self.assertIn('enqueueUniquePeriodicWork(',scheduler)
+        self.assertIn('ExistingPeriodicWorkPolicy.UPDATE',scheduler)
+        self.assertIn('setInitialDelay(delay, TimeUnit.MILLISECONDS)',scheduler)
+        self.assertIn('"com.android.externalstorage.documents"',scheduler)
+        self.assertIn('takePersistableUriPermission',activity)
+        self.assertIn('ACTION_OPEN_DOCUMENT_TREE',activity)
+        self.assertIn('getNoBackupFilesDir()', (base/'SecureStore.java').read_text())
+        self.assertIn('PortableBackup.encryptWithDerivedKey',scheduler)
+        self.assertIn('new SecureStore(context).read()',scheduler)
+        self.assertIn('extends Worker',worker)
+        self.assertIn('deriveForSchedule',portable)
+        self.assertIn('new SecureRandom().nextBytes(iv)',portable)
+        self.assertIn('chooseAutomaticFolder(',bridge)
+        self.assertIn('disableAutomatic()',bridge)
+        self.assertIn('openAutomaticBackup()',html)
+        self.assertNotIn('.putString("password"',scheduler)
+        self.assertNotIn('NetworkType.CONNECTED',scheduler)
+
     def test_sensitive_file_ignore_patterns(self):
         ignored=(ROOT/'.gitignore').read_text()
         for ext in ('*.jks','*.keystore','*.db','*.apk'):
