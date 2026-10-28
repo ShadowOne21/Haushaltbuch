@@ -150,19 +150,34 @@ public class MainActivity extends FragmentActivity {
         return localModel == null ? "{\"installed\":false}" : localModel.status();
     }
 
+    private void notifyLocalModelAnswer(boolean success, String response) {
+        runJavascriptWhenUnlocked("onLocalModelAnswer("
+                + (success ? "true" : "false") + ","
+                + JSONObject.quote(response) + ")");
+    }
+
     public void askLocalModel(String question, String verifiedFacts) {
-        if (appLock == null || !appLock.isUnlocked() || localModel == null) return;
+        // The @JavascriptInterface method posts to the UI thread. The user may
+        // have already left the app before it executes: always acknowledge
+        // rejected requests so the chat never remains permanently "busy".
+        if (appLock == null || !appLock.isUnlocked() || localModel == null) {
+            notifyLocalModelAnswer(false, "Die App muss zur KI-Anfrage entsperrt sein.");
+            return;
+        }
         if (question == null || verifiedFacts == null
-                || question.length() > 350 || verifiedFacts.length() > 2400) return;
-        // The app shows exact finance totals independently. The model produces only
-        // optional, explicitly unverified qualitative comments in offline mode.
-        localModel.generate(question, verifiedFacts, (success, response) ->
-            runOnUiThread(() -> {
-                runJavascriptWhenUnlocked("onLocalModelAnswer("
-                        + (success ? "true" : "false") + ","
-                        + JSONObject.quote(response) + ")");
-            })
-        );
+                || question.length() > 350 || verifiedFacts.length() > 2400) {
+            notifyLocalModelAnswer(false, "Die lokale KI-Anfrage ist ungültig.");
+            return;
+        }
+        try {
+            // Only the question and the validated financial summary are supplied.
+            localModel.generate(question, verifiedFacts, (success, response) ->
+                runOnUiThread(() -> notifyLocalModelAnswer(success, response))
+            );
+        } catch (RuntimeException e) {
+            // e.g. executor already shut down after Activity destruction.
+            notifyLocalModelAnswer(false, "Die lokale KI ist gerade nicht verfügbar.");
+        }
     }
 
     public void deleteLocalModel() {
@@ -284,12 +299,9 @@ public class MainActivity extends FragmentActivity {
             }
             // The model is copied and SHA-256 hashed off the UI thread.
             localModel.importModel(selected, (success, message) ->
-                runOnUiThread(() -> {
-                    if (appLock == null || !appLock.isUnlocked() || view == null) return;
-                    view.evaluateJavascript("onLocalModelStatus("
-                            + (success ? "true" : "false") + ","
-                            + JSONObject.quote(message) + ")", null);
-                })
+                runOnUiThread(() -> runJavascriptWhenUnlocked("onLocalModelStatus("
+                        + (success ? "true" : "false") + ","
+                        + JSONObject.quote(message) + ")"))
             );
         } else if (requestCode == OPEN_BACKUP && resultCode == RESULT_OK && intent != null) {
             try (InputStream in = getContentResolver().openInputStream(intent.getData())) {
