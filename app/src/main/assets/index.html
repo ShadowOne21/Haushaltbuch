@@ -65,7 +65,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
  <div class="accountActions"><button class="btn secondary" onclick="openAccount()">+ Konto / Geldort</button><button class="btn" onclick="newTransfer()">↔ Umbuchung</button></div>
  <div class="panel"><h2>Deine Konten</h2><div id="accountList"></div></div>
  <div class="panel"><h2>Letzte Umbuchungen</h2><div id="transferList"></div></div>
- <div class="notice">Manuelle Verwaltung – keine Bankanbindung. Kontostände setzen sich aus Startbestand und zugeordneten Buchungen zusammen. Geplante Fixbeträge verändern den Kontostand nicht automatisch. Daten einschließlich IBAN sind lokal gespeichert, jedoch nicht separat verschlüsselt. Keine PIN, TAN oder Passwörter eingeben.</div>
+ <div class="notice">Manuelle Verwaltung – keine Bankanbindung. Kontostände setzen sich aus Startbestand und zugeordneten Buchungen zusammen. Geplante Fixbeträge verändern den Kontostand nicht automatisch. Kontodaten werden in der Android-App über den verschlüsselten App-Speicher geschützt. Der Browser-Testmodus kann unverschlüsselt speichern. Keine Onlinebanking-PIN, TAN oder Passwörter eingeben.</div>
 </section>
 <section id="pg-ai" class="page">
  <div class="dash-head"><h2 style="font-size:19px;margin:0">Finanzassistent</h2><span class="pill">100 % offline</span></div>
@@ -366,7 +366,7 @@ function formatAutoStatus(status){
  const time=String(status.hour).padStart(2,'0')+':'+String(status.minute).padStart(2,'0');
  let result=(status.frequency==='weekly'?'Wöchentlich ('+(days[status.weekday]||'Sonntag')+')':'Täglich')+' · ungefähr '+time+' Uhr';
  if(status.lastSuccess)result+='\nLetzte Sicherung: '+new Date(status.lastSuccess).toLocaleString('de-DE');
- if(status.lastError)result+='\nLetzter Fehler: '+String(status.lastError);
+ if(status.lastError)result+='\nLetzter Fehler: '+String(status.lastError)+'\nBitte den lokalen Sicherungsordner und die Schreibberechtigung prüfen. Bei dauerhaftem Fehler Sicherung neu einrichten.';
  return result;
 }
 function getAutomaticBackupStatus(){
