@@ -23,6 +23,15 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - Die bestätigten Bibliotheksversionen passen zur bisherigen API-Basis: Kotlin 2.4.21, LiteRT-LM 0.18.0, WorkManager 2.11.2, Android minSdk 24.
 - **Achtung:** Es liegt weiterhin kein erfolgreiches Android-SDK-Buildresultat vor. Das Installieren der SDK-Werkzeuge war in dieser Umgebung nicht möglich.
 
+## Weitere geprüfte Korrekturen (28.10.2026)
+- **Keine lokale APK-Kompilierung:** In der aktuellen Ausführungsumgebung fehlen Gradle und Android SDK; die benötigten Maven-Server können nicht erreicht werden. Daraus darf kein erfolgreicher Android-Build abgeleitet werden.
+- Modellimport-Rückmeldungen werden von der nativen Activity jetzt bis zur Entsperrung zurückgestellt, statt bei einem zwischenzeitlichen Hintergrundwechsel verloren zu gehen (`MainActivity.java`).
+- Abgelehnte KI-Anfragen bekommen eine Fehlerantwort, damit der Chat nicht dauerhaft den Status „beschäftigt“ behält.
+- Der regelbasierte Assistent verwechselt konzeptionelle Fragen (etwa „Unterschied zwischen Budget und Reserve“) nicht mehr mit Monatsvergleichen. Echte Vergleiche mit Ausgaben oder benannten Monaten bleiben erhalten.
+- Das optionale lokale Sprachmodell kann qualitative Fragen auch zusätzlich zu bestehenden Regelauskünften bearbeiten; weiterhin **nur** mit dem Fragewortlaut und bei Bedarf den explizit freigegebenen FinanceFacts-Aggregaten.
+- **Direkt ausgeführt:** vier isolierte JavaScript-Assertions zu den neuen Erkennungsfällen erfolgreich; Quellcodeprüfungen für den nativen Rückmeldeweg erfolgreich.
+- **Noch nicht direkt ausgeführt:** GitHub-Actions-Android-Build und Browser-Regressionen. Die zugehörigen Tests wurden im Repository und im CI-Workflow ergänzt, aber nur ein echter CI-/Gerätelauf kann den Erfolg belegen.
+
 ## Noch NICHT bestätigt
 - [ ] Android-APK mit tatsächlicher SDK-/Gradle-Kompilierung gebaut.
 - [ ] GitHub-Actions-Job mit grünem Resultat nachgewiesen.
