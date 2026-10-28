@@ -105,7 +105,6 @@ class OfflineLlmManager(private val context: Context) {
                 return@execute
             }
             var engine: Engine? = null
-            var initialized = false
             try {
                 Engine.setNativeMinLogSeverity(LogSeverity.ERROR)
                 val loadedEngine = Engine(EngineConfig(
@@ -115,7 +114,6 @@ class OfflineLlmManager(private val context: Context) {
                 ))
                 engine = loadedEngine
                 loadedEngine.initialize()
-                initialized = true
                 val conversation = loadedEngine.createConversation(ConversationConfig(
                     systemInstruction = Contents.of(SYSTEM_INSTRUCTION)
                 ))
@@ -124,7 +122,7 @@ class OfflineLlmManager(private val context: Context) {
                         "Frage:\n" + question + "\n\nVerifizierte Finanzdaten:\n"
                         + verifiedFacts.take(2400) +
                         "\n\nErkläre die Zahlen nur qualitativ. Gib keine eigenen Zahlen aus."
-                    ).toString()
+                    ).text
                 } finally {
                     conversation.close()
                 }
@@ -134,7 +132,8 @@ class OfflineLlmManager(private val context: Context) {
                 callback.onResult(false,
                     "Das lokale Modell konnte diese Frage nicht bearbeiten. Die geprüften Finanzwerte bleiben verfügbar.")
             } finally {
-                if (initialized) try { engine?.close() } catch (_: Exception) {}
+                // Close even when initialize() failed after allocating native resources.
+                try { engine?.close() } catch (_: Exception) {}
             }
         }
     }
