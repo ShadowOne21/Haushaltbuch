@@ -27,12 +27,14 @@ class OfflineLlmManager(private val context: Context) {
     private val prefs = context.getSharedPreferences("haushaltsbuch.llm.v1", Context.MODE_PRIVATE)
     private val folder = File(context.filesDir, "local-model")
     private val model = File(folder, "active.litertlm")
+    private var recoveredPreviousModel = false
 
     init {
         // Model replacement may be interrupted by app process termination.
         // Restore previous content before the model status is exposed to the UI.
         try {
             val recovered = ModelFileRecovery.recover(folder, MIN_BYTES)
+            recoveredPreviousModel = recovered.restoredPrevious
             if (recovered.switchedModelMayHaveStaleMetadata) {
                 prefs.edit().remove("sha256").remove("bytes").apply()
             }
@@ -49,6 +51,7 @@ class OfflineLlmManager(private val context: Context) {
             put("sha256", if (valid) prefs.getString("sha256", "") else "")
             put("backend", "CPU")
             put("runtime", "LiteRT-LM 0.18.0")
+            put("recoveredPrevious", recoveredPreviousModel)
         }.toString()
     }
 
@@ -113,11 +116,14 @@ class OfflineLlmManager(private val context: Context) {
                 // Commit metadata before dropping the rollback copy. On failure,
                 // try to bring back the previous model and report an error.
                 if (!prefs.edit().putString("sha256", sha).putLong("bytes", count).commit()) {
-                    if (existed && model.delete()) previous.renameTo(model)
+                    if (!model.delete()) throw IllegalStateException("cannot_rollback_model")
+                    if (existed && !previous.renameTo(model))
+                        throw IllegalStateException("cannot_restore_previous")
                     throw IllegalStateException("metadata")
                 }
                 partial = null
                 previous.delete()
+                recoveredPreviousModel = false
                 callback.onResult(true, status())
             } catch (_: Exception) {
                 callback.onResult(false, "Modellimport fehlgeschlagen. Nur lokale .litertlm-Dateien mit genügend freiem Speicher sind erlaubt.")

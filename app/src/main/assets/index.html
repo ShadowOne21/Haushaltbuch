@@ -487,7 +487,8 @@ function refreshLocalModelStatus(){
  const el=$('localModelStatus');if(!el)return;
  const status=getLocalModelStatus();
  el.textContent=status.installed
-  ?'Lokales Modell eingerichtet ('+(status.bytes/1048576).toFixed(0)+' MiB), CPU. Antworten werden nur auf dem Gerät erzeugt.'
+  ?(status.recoveredPrevious?'Vorheriges KI-Modell nach unterbrochenem Import wiederhergestellt. ':'')
+    +'Lokales Modell eingerichtet ('+(status.bytes/1048576).toFixed(0)+' MiB), CPU. Antworten werden nur auf dem Gerät erzeugt.'
   :'Kein KI-Modell importiert. Der regelbasierte Finanzassistent funktioniert weiterhin offline.';
 }
 function selectLocalModel(){
