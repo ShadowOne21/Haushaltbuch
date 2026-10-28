@@ -89,7 +89,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <section id="pg-more" class="page">
  <h2 style="font-size:19px;margin:3px 0 14px">Kategorien & Sicherung</h2>
  <div class="panel"><h2>Kategorien</h2><div id="categoryCatalog"></div></div>
- <div class="panel"><h2>Datensicherung</h2><p class="sub">Verschlüsselte Sicherungen enthalten auch Kontodaten. Bewahre dein Sicherungspasswort außerhalb der App auf. Ohne Passwort ist eine Wiederherstellung nicht möglich.</p><div class="stack"><button class="btn secondary full" onclick="openEncryptedBackup()">Verschlüsselte Sicherung erstellen</button><button class="btn secondary full" onclick="openEncryptedImport()">Verschlüsselte Sicherung wiederherstellen</button><button class="btn secondary full" onclick="openAutomaticBackup()">Automatische Sicherung einstellen</button><div id="autoBackupStatus" class="sub" aria-live="polite">Noch nicht eingerichtet</div><button class="btn ghost full" onclick="openImport()">Altes JSON-Backup importieren (unverschlüsselt)</button><button class="btn secondary full" onclick="exportCSV()">CSV exportieren (unverschlüsselt)</button></div><p class="sub">Automatische Sicherungen werden von Android ausgeführt und können später als zur gewählten Uhrzeit erfolgen. Wähle ausschließlich einen lokalen Geräteordner. CSV-Dateien sind unverschlüsselt.</p></div>
+ <div class="panel"><h2>Datensicherung</h2><p class="sub">Verschlüsselte Sicherungen enthalten auch Kontodaten. Bewahre dein Sicherungspasswort außerhalb der App auf. Ohne Passwort ist eine Wiederherstellung nicht möglich.</p><div class="stack"><button class="btn secondary full" onclick="openEncryptedBackup()">Verschlüsselte Sicherung erstellen</button><button class="btn secondary full" onclick="openEncryptedImport()">Verschlüsselte Sicherung wiederherstellen</button><button class="btn secondary full" onclick="openAutomaticBackup()">Automatische Sicherung einstellen</button><div id="autoBackupStatus" class="sub" aria-live="polite">Noch nicht eingerichtet</div><button class="btn ghost full" onclick="openImport()">Altes JSON-Backup importieren (unverschlüsselt)</button><button class="btn secondary full" onclick="exportCSV()">CSV exportieren (unverschlüsselt)</button></div><p class="sub">Automatische Sicherungen werden von Android ausgeführt und können später als zur gewählten Uhrzeit erfolgen. Nur die in der aktuellen Konfiguration automatisch erfassten Dateien werden nach einer erfolgreich überprüften neuen Sicherung auf die gewählte Anzahl begrenzt. Andere Dateien und ältere Sicherungskonfigurationen bleiben unangetastet. CSV-Dateien sind unverschlüsselt.</p></div>
  <div class="panel"><h2>Über diese App</h2><p class="sub">Offline-Haushaltsbuch, unbegrenzte Jahresauswahl, jährliche Fixbeträge, manuelle Bankkonten und Umbuchungen. Keine automatische Bankverbindung, keine Internetberechtigung. Lokaler Finanzassistent mit regelbasierter Spracherkennung; ein großes Offline-Sprachmodell ist noch nicht enthalten.</p></div>
 </section>
 </main>
@@ -365,6 +365,7 @@ function formatAutoStatus(status){
  const days={1:'Sonntag',2:'Montag',3:'Dienstag',4:'Mittwoch',5:'Donnerstag',6:'Freitag',7:'Samstag'};
  const time=String(status.hour).padStart(2,'0')+':'+String(status.minute).padStart(2,'0');
  let result=(status.frequency==='weekly'?'Wöchentlich ('+(days[status.weekday]||'Sonntag')+')':'Täglich')+' · ungefähr '+time+' Uhr';
+ if(status.keep&&[7,14,30].includes(status.keep))result+='\nMaximal '+status.keep+' automatische Sicherungen im aktuellen Ordner ('+(status.trackedCount||0)+' erfasst).';
  if(status.lastSuccess)result+='\nLetzte Sicherung: '+new Date(status.lastSuccess).toLocaleString('de-DE');
  if(status.lastError)result+='\nLetzter Fehler: '+String(status.lastError)+'\nBitte den lokalen Sicherungsordner und die Schreibberechtigung prüfen. Bei dauerhaftem Fehler Sicherung neu einrichten.';
  return result;
@@ -391,6 +392,7 @@ function openAutomaticBackup(){
  +'<div id="autoEnableFields" class="stack"><div class="field" id="autoWeekdayBox"><label for="autoWeekday">Wochentag</label><select id="autoWeekday">'
  +days.map((d,i)=>'<option value="'+(i+1)+'">'+d+'</option>').join('')+'</select></div>'
  +'<div class="field"><label for="autoTime">Gewünschte Uhrzeit</label><input id="autoTime" type="time" value="'+time+'" required></div>'
+ +'<div class="field"><label for="autoKeep">Maximal gespeicherte automatische Sicherungen</label><select id="autoKeep"><option value="7">7 Dateien</option><option value="14">14 Dateien</option><option value="30">30 Dateien</option></select></div>'
  +'<div class="field"><label for="autoPassword">Wiederherstellungspasswort (mind. 12 Zeichen)</label><input id="autoPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password"></div>'
  +'<div class="field"><label for="autoPasswordRepeat">Passwort wiederholen</label><input id="autoPasswordRepeat" type="password" minlength="12" maxlength="200" autocomplete="new-password"></div>'
  +'<p class="sub">Das Passwort selbst wird nicht gespeichert. Die App schützt einen abgeleiteten Sicherungsschlüssel mit Android Keystore für automatische Backups. Merke dir das Passwort für eine Wiederherstellung auf anderen Geräten.</p></div>'
@@ -398,6 +400,7 @@ function openAutomaticBackup(){
  +'<button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button></div>');
  $('autoFrequency').value=freq;
  $('autoWeekday').value=String(state.weekday||1);
+ $('autoKeep').value=String([7,14,30].includes(state.keep)?state.keep:14);
  function updateVisibility(){
    const on=$('autoFrequency').value!=='off';
    $('autoEnableFields').style.display=on?'grid':'none';
@@ -415,7 +418,7 @@ function openAutomaticBackup(){
    const time=$('autoTime').value,match=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
    if(!match){toast('Uhrzeit prüfen');return}
    const f=$('autoFrequency').value,day=Number($('autoWeekday').value);
-   window.HaushaltsBackup.chooseAutomaticFolder(f,day,Number(match[1]),Number(match[2]),pwd);
+   window.HaushaltsBackup.chooseAutomaticFolder(f,day,Number(match[1]),Number(match[2]),Number($('autoKeep').value),pwd);
    $('autoPassword').value='';$('autoPasswordRepeat').value='';
    closeModal();
  });

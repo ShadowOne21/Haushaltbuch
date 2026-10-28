@@ -33,7 +33,7 @@ public class MainActivity extends FragmentActivity {
     private String pendingEncryptedBackup;
     // Only in RAM while the Android folder picker is open. Never write passwords to disk.
     private String pendingAutoPassword, pendingAutoFrequency;
-    private int pendingAutoWeekday, pendingAutoHour, pendingAutoMinute;
+    private int pendingAutoWeekday, pendingAutoHour, pendingAutoMinute, pendingAutoKeep;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -210,11 +210,11 @@ public class MainActivity extends FragmentActivity {
     }
 
     public void beginAutomaticSetup(String frequency, int weekday, int hour, int minute,
-                                    String password) {
+                                    int keep, String password) {
         if (password == null || password.length() < 12 || password.length() > 200
                 || (!"daily".equals(frequency) && !"weekly".equals(frequency))
                 || weekday < 1 || weekday > 7 || hour < 0 || hour > 23
-                || minute < 0 || minute > 59) {
+                || minute < 0 || minute > 59 || !BackupRetention.validKeep(keep)) {
             tellWeb("Bitte Backup-Passwort und Zeit prüfen");
             return;
         }
@@ -223,6 +223,7 @@ public class MainActivity extends FragmentActivity {
         pendingAutoWeekday = weekday;
         pendingAutoHour = hour;
         pendingAutoMinute = minute;
+        pendingAutoKeep = keep;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
@@ -261,7 +262,8 @@ public class MainActivity extends FragmentActivity {
         } else if (requestCode == AUTO_FOLDER) {
             final String pwd = pendingAutoPassword;
             final String freq = pendingAutoFrequency;
-            final int day = pendingAutoWeekday, hour = pendingAutoHour, minute = pendingAutoMinute;
+            final int day = pendingAutoWeekday, hour = pendingAutoHour, minute = pendingAutoMinute,
+                    keep = pendingAutoKeep;
             pendingAutoPassword = null;
             pendingAutoFrequency = null;
             if (resultCode != RESULT_OK || intent == null || pwd == null) return;
@@ -273,7 +275,10 @@ public class MainActivity extends FragmentActivity {
             try {
                 int flags = intent.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION
                         | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                if ((flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == 0)
+                if ((flags & (Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION)) !=
+                        (Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION))
                     throw new SecurityException("No write grant");
                 getContentResolver().takePersistableUriPermission(folder, flags);
             } catch (Exception e) {
@@ -282,7 +287,7 @@ public class MainActivity extends FragmentActivity {
             }
             new Thread(() -> {
                 final String result = AutomaticBackup.configure(
-                        getApplicationContext(), folder, freq, day, hour, minute, pwd);
+                        getApplicationContext(), folder, freq, day, hour, minute, keep, pwd);
                 runOnUiThread(() -> {
                     tellWeb("OK".equals(result)
                             ? "Automatische Sicherung eingerichtet (Uhrzeit ungefähr)"

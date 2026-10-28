@@ -25,9 +25,9 @@ public final class BackupBridge {
     }
 
     @JavascriptInterface public void chooseAutomaticFolder(String frequency, int weekday,
-                                                           int hour, int minute, String password) {
+                                                           int hour, int minute, int keep, String password) {
         host.runOnUiThread(() -> host.beginAutomaticSetup(
-                frequency, weekday, hour, minute, password));
+                frequency, weekday, hour, minute, keep, password));
     }
 
     @JavascriptInterface public String disableAutomatic() {
