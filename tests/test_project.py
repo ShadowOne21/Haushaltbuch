@@ -129,7 +129,7 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("engine = preparedEngine",model)
         self.assertLess(model.index("preparedEngine.initialize()"),model.index("engine = preparedEngine"))
         self.assertIn("conversation.sendMessage(",model)
-        self.assertIn(").text",model)
+        self.assertIn(").toString()",model)
         self.assertIn("try { engine?.close() }",model)
         self.assertIn("loadedEngine.createConversation(",model)
         self.assertIn("conversation.sendMessage(",model)
