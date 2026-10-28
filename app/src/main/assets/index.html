@@ -492,13 +492,25 @@ function refreshLocalModelStatus(){
 }
 function selectLocalModel(){
  if(!window.HaushaltsLLM){toast('Modellimport nur in der Android-App verfügbar');return}
- if(!confirm('Nur eine vertrauenswürdige lokale .litertlm-Datei auswählen. Große Modelle brauchen mehrere Gigabyte freien Gerätespeicher. Fortfahren?'))return;
- window.HaushaltsLLM.selectModel();
+ modal('<h2>Lokales KI-Modell importieren</h2>'
+  +'<p class="sub">Wähle ausschließlich eine vertrauenswürdige Datei mit der Endung .litertlm aus dem Gerätespeicher. Große Modelle benötigen mehrere Gigabyte Speicher und können auf älteren Geräten langsam sein.</p>'
+  +'<div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button>'
+  +'<button type="button" class="btn" id="modelImportConfirm">Datei auswählen</button></div>');
+ $('modelImportConfirm').addEventListener('click',()=>{
+   closeModal();
+   window.HaushaltsLLM.selectModel();
+ });
 }
 function confirmRemoveLocalModel(){
  if(!window.HaushaltsLLM||!getLocalModelStatus().installed){toast('Kein lokales Modell vorhanden');return}
- if(confirm('Das importierte lokale KI-Modell aus dem App-Speicher entfernen? Finanzdaten bleiben erhalten.'))
+ modal('<h2>Lokales Modell entfernen?</h2>'
+  +'<p class="sub">Nur die importierte Modelldatei wird gelöscht. Deine Finanzdaten, Konten und verschlüsselten Sicherungen bleiben erhalten.</p>'
+  +'<div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button>'
+  +'<button type="button" class="btn danger" id="modelRemoveConfirm">Modell entfernen</button></div>');
+ $('modelRemoveConfirm').addEventListener('click',()=>{
+   closeModal();
    window.HaushaltsLLM.removeModel();
+ });
 }
 function onLocalModelStatus(ok,message){
  refreshLocalModelStatus();
