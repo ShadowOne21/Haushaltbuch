@@ -535,7 +535,7 @@ function onLocalModelAnswer(ok,message){
 }
 function containsSensitiveFinancialIdentifier(text){
  const s=String(text||'').trim();
- return /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/i.test(s.replace(/\s+/g,''))
+ return /\b[A-Z]{2}\d{2}(?:[\s-]?[A-Z0-9]){11,30}\b/i.test(s)
    || /\b(?:pin|tan|passwort|passphrase|kartenpruefnummer|kartennummer|cvv|cvc)\b/i.test(s);
 }
 function askFinance(text){
