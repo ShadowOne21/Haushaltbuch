@@ -2,6 +2,19 @@
 
 Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 
+## Nachgewiesener GitHub-Android-Build (28.10.2026)
+
+- [x] [GitHub Actions Run #40707208290](https://github.com/ShadowOne21/Haushaltbuch/actions/runs/40707208290), Commit `d9e495c`: **alle drei Jobs erfolgreich**.
+- [x] `Build Android debug APK (not a release)`: `gradle --no-daemon :app:assembleDebug --stacktrace` erfolgreich.
+- [x] `Python and JavaScript checks`: erfolgreich, einschließlich JVM-Backup-Kryptografie und Modell-Crash-Recovery.
+- [x] `Offline UI regression tests`: erfolgreich, einschließlich IBAN-Datenschutzprüfung.
+- [x] Es existiert das GitHub-Artefakt `haushaltsbuch-debug-only-not-a-signed-release` (Artefakt-ID `12823349927`, rund 26,9 MB komprimiert).
+- [ ] Die **nachfolgend** ergänzte Prüfung `tests/verify_debug_apk.sh` für APK-Paketkennung, sichtbaren App-Namen, Version, Offline-Berechtigung und verbotene Modellgewichte muss im neuen CI-Lauf noch grün bestätigt werden.
+- [ ] Auf einem echten Android-Gerät: Appstart, Gerätesperre, Verschlüsselung, automatische Backups, Import, Rücksicherung und LiteRT-Modelllauf.
+- [ ] Signaturkompatibilität zu früheren Test-APKs und sicherer Migrationsweg.
+
+Ein erfolgreicher **Debug-Build ist kein Release**. Die Debug-Signatur kann vom Schlüssel älterer Installationen abweichen. Die Debug-APK ist noch kein zugesichertes Update.
+
 ## Bereits überprüft
 - Android-App-ID: `com.shadow.haushaltsbuch.plus` (unverändert).
 - App-Name: `Haushaltsbuch` (unverändert).
@@ -21,7 +34,7 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - Der lokale Modellimport prüft die Metadaten-Dateigröße und bei längeren Kopiervorgängen erneut den freien Gerätespeicher, mit einer 128-MiB-Sicherheitsreserve.
 - KI-Modellgewichte (`.litertlm`, `.gguf`, `.safetensors`) sind über `.gitignore` ausgeschlossen. Die statischen Sicherheitsprüfungen testen das.
 - Die bestätigten Bibliotheksversionen passen zur bisherigen API-Basis: Kotlin 2.4.21, LiteRT-LM 0.18.0, WorkManager 2.11.2, Android minSdk 24.
-- **Achtung:** Es liegt weiterhin kein erfolgreiches Android-SDK-Buildresultat vor. Das Installieren der SDK-Werkzeuge war in dieser Umgebung nicht möglich.
+- **Aktualisierung:** Der vollständige Android-Debug-Build auf GitHub Actions ist erfolgreich (Run #40707208290). Die lokale Container-Umgebung hat selbst weiterhin kein Android SDK.
 
 ## Weitere geprüfte Korrekturen (28.10.2026)
 - **Keine lokale APK-Kompilierung:** In der aktuellen Ausführungsumgebung fehlen Gradle und Android SDK; die benötigten Maven-Server können nicht erreicht werden. Daraus darf kein erfolgreicher Android-Build abgeleitet werden.
@@ -30,7 +43,7 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - Der regelbasierte Assistent verwechselt konzeptionelle Fragen (etwa „Unterschied zwischen Budget und Reserve“) nicht mehr mit Monatsvergleichen. Echte Vergleiche mit Ausgaben oder benannten Monaten bleiben erhalten.
 - Das optionale lokale Sprachmodell kann qualitative Fragen auch zusätzlich zu bestehenden Regelauskünften bearbeiten; weiterhin **nur** mit dem Fragewortlaut und bei Bedarf den explizit freigegebenen FinanceFacts-Aggregaten.
 - **Direkt ausgeführt:** vier isolierte JavaScript-Assertions zu den neuen Erkennungsfällen erfolgreich; Quellcodeprüfungen für den nativen Rückmeldeweg erfolgreich.
-- **Noch nicht direkt ausgeführt:** GitHub-Actions-Android-Build und Browser-Regressionen. Die zugehörigen Tests wurden im Repository und im CI-Workflow ergänzt, aber nur ein echter CI-/Gerätelauf kann den Erfolg belegen.
+- **Inzwischen direkt ausgeführt:** GitHub Actions hat Android-Debug-Kompilierung und Browser-Regressionen erfolgreich abgeschlossen (Run #40707208290). Echte Android-Geräte- und Modellinferenztests stehen weiterhin aus.
 
 ## Kryptografie-Regressionsprüfung (28.10.2026)
 - Neu: `tests/run_portable_backup_crypto.sh` kompiliert den echten `PortableBackup.java` mit JDK 17 und minimalen Android-API-Stubs (`Build.VERSION`, `Base64`). Dieser Test braucht keinen Android-SDK-Download.
@@ -45,7 +58,7 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - Die Modelldatei-Prüfsummenmetadaten werden nur nach erfolgreichem Import gespeichert. Misslingt ihre Speicherung, wird der Austausch möglichst zurückgerollt.
 - Beim nächsten Start werden übrig gebliebene temporäre `import-*.part`-Dateien entfernt. Ein etwaiger automatischer Rückfall wird im KI-Modellstatus angezeigt.
 - Lokaler Host-JDK-Durchlauf einer entsprechenden Implementierung mit **16 Testszenarien erfolgreich**; die vollständige GitHub-Testdatei `tests/jvm/ModelFileRecoveryTest.java` ist zusätzlich in den `static`-Job eingebunden.
-- Ein erfolgreicher Android-Gradle-Build und echte Android-Modellimporte sind nach wie vor **nicht bestätigt**.
+- **Der Android-Gradle-Build ist nun erfolgreich bestätigt** (Run #40707208290). Echte Android-Modellimporte und Gerätetests stehen weiterhin aus.
 
 ## Automatische Backups: Fehler bei verlorenem Ordnerzugriff (28.10.2026)
 - Der `AutoBackupWorker` führt den täglichen bzw. wöchentlichen WorkManager-Auftrag **einmal pro normaler Periode** aus. Ein dauerhaft ungültiger Ordner oder eine entzogene Schreibberechtigung führt nicht mehr zu wiederholten exponentiellen Kurzzeit-Retries.
@@ -55,9 +68,9 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - Die Kontoinformation im UI wurde an die native verschlüsselte Speicherung angepasst; der Browser-Testmodus verwendet weiterhin gegebenenfalls unverschlüsselten lokalen Test-Speicher.
 
 ## Noch NICHT bestätigt
-- [ ] Android-APK mit tatsächlicher SDK-/Gradle-Kompilierung gebaut.
-- [ ] GitHub-Actions-Job mit grünem Resultat nachgewiesen.
-- [ ] Kotlin-/Java-Interop und AndroidX-Abhängigkeiten in einem echten Android-Projekt kompiliert.
+- [x] Android-Debug-APK mit tatsächlicher SDK-/Gradle-Kompilierung gebaut (Run #40707208290).
+- [x] GitHub-Actions-Jobs erfolgreich (alle drei im Run #40707208290).
+- [x] Kotlin-/Java-Interop und AndroidX-Abhängigkeiten im Debug-APK-Build erfolgreich kompiliert.
 - [ ] Eine reale `.litertlm`-Datei importiert und erfolgreich initialisiert.
 - [ ] Echte Modellantwort nach Fingerabdruck-/PIN-Entsperrung.
 - [ ] Verschlüsselung, manuelle und automatische Backups, Datenmigration und Wiederherstellung auf zwei Geräten.
@@ -81,7 +94,7 @@ node tests/test_finance_facts.cjs
 gradle --no-daemon :app:assembleDebug --stacktrace
 ```
 
-Das Repository hat bereits den Workflow `.github/workflows/android-ci.yml` (Push nach develop/** und PR nach main). GitHub-Actions-Läufe konnten in der aktuellen Sitzung nicht als erfolgreich bestätigt werden. Die CI-Datei oder ein Commit allein beweisen **keinen** erfolgreichen Build. Falls keine Läufe erscheinen: GitHub Actions-Berechtigungen prüfen.
+Das Repository hat bereits den Workflow `.github/workflows/android-ci.yml` (Push nach develop/** und PR nach main). Der erfolgreiche GitHub-Actions-Lauf #40707208290 zeigt die vollständige Android-Debug-Kompilierung sowie grüne Browser- und statische Tests. Für den neuen APK-Inhaltscheck die Folge-Läufe auf [GitHub Actions](https://github.com/ShadowOne21/Haushaltbuch/actions) prüfen.
 
 Offizielle Dokumentation:
 - Kotlin/AGP-Kompatibilität: https://kotlinlang.org/docs/gradle-configure-project.html

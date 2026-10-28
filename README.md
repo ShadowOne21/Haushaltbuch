@@ -21,9 +21,9 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - Migration bisheriger unverschlüsselter WebView-Daten beim ersten erfolgreichen Start (Original erst danach logisch entfernt)
 - Unterbrochene lokale KI-Modellimporte werden beim App-Neustart erkannt; das vorherige Modell wird gegebenenfalls wiederhergestellt und temporäre Dateien entfernt
 
-**Noch nicht bereitgestellt:** eine geprüfte generative KI mit Modellgewichten und eine native Room-Datenbank. **LiteRT-LM ist jetzt als lokale CPU-Laufzeit mit manuellem Modellimport im Quellcode eingebunden**, aber es ist kein Sprachmodell enthalten, und Android-Build sowie Gerätetests stehen aus. Automatische Backups und App-Sperre sind ebenfalls im Code enthalten, aber noch nicht auf Android bestätigt.
+**Noch nicht bereitgestellt:** eine geprüfte generative KI mit Modellgewichten und eine native Room-Datenbank. **LiteRT-LM ist jetzt als lokale CPU-Laufzeit mit manuellem Modellimport im Quellcode eingebunden**, aber es ist kein Sprachmodell enthalten, und reale Gerätetests stehen aus (Android-Debug-APK inzwischen erfolgreich kompiliert). Automatische Backups und App-Sperre sind ebenfalls im Code enthalten, aber noch nicht auf Android bestätigt.
 
-**Sicherheitsstatus:** Die neue verschlüsselte Datenspeicherung und Backup-Funktion wurden in den Quellcode integriert, sind aber **noch nicht auf realen Android-Geräten und nicht durch einen bestätigten SDK-Build geprüft**. Deshalb weiterhin **kein Einsatz für sensible Onlinebanking-Zugangsdaten**. Der Browser-Testmodus kann weiterhin `localStorage` für Testdaten nutzen; die native APK benötigt den Keystore-Bridge. Die App fordert keine `INTERNET`-Berechtigung an.
+**Sicherheitsstatus:** Die neue verschlüsselte Datenspeicherung und Backup-Funktion wurden in den Quellcode integriert, sind aber **noch nicht auf realen Android-Geräten geprüft**. Die Android-Debug-APK ist erfolgreich durch Gradle kompiliert worden; das ersetzt weder Geräte- noch Sicherheits-Integrationstests. Deshalb weiterhin **kein Einsatz für sensible Onlinebanking-Zugangsdaten**. Der Browser-Testmodus kann weiterhin `localStorage` für Testdaten nutzen; die native APK benötigt den Keystore-Bridge. Die App fordert keine `INTERNET`-Berechtigung an.
 
 
 
@@ -33,7 +33,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - `finance-facts.js` stellt **nur berechnete, unveränderliche Aggregate** bereit. Der Chat kann jetzt Jahresvergleiche und Monatsverläufe mit Hinweisen auf fehlende Daten ausgeben. Änderungen an Buchungen und Zugriff auf Konto-IDs/IBANs sind nicht Teil dieser Schnittstelle.
 - Neue Chat-Kurzbefehle: **Jahresvergleich** und **Monatsverlauf**.
 - Automatische Entwicklerprüfungen: `node tests/test_finance_facts.cjs`; ein lokaler isolierter JavaScript-Test hat 30 Prüfungen bestanden.
-- **Neu: native LiteRT-LM-Laufzeit 0.18.0** (CPU) mit lokalem `.litertlm`-Import, SHA-256-Prüfsumme und optionaler generativer Erklärung. Ein Modell muss vom Nutzer separat legal bezogen und manuell ausgewählt werden. Ohne Modell bleibt der Regelassistent nutzbar. Die Laufzeit ist im Code, aber ein erfolgreicher Android-Build und eine echte Modellantwort auf dem Handy sind **noch nicht nachgewiesen**. Antworten des Modells sind unverifiziert; Ziffern und Währungsausdrücke werden in generierten Antworten vorsorglich unterdrückt.
+- **Neu: native LiteRT-LM-Laufzeit 0.18.0** (CPU) mit lokalem `.litertlm`-Import, SHA-256-Prüfsumme und optionaler generativer Erklärung. Ein Modell muss vom Nutzer separat legal bezogen und manuell ausgewählt werden. Ohne Modell bleibt der Regelassistent nutzbar. Die Laufzeit ist im Code, und wurde beim Android-Debug-Build erfolgreich kompiliert. Eine echte Modellantwort auf dem Handy ist **noch nicht nachgewiesen**. Antworten des Modells sind unverifiziert; Ziffern und Währungsausdrücke werden in generierten Antworten vorsorglich unterdrückt.
 - Siehe [Offline-LLM-Architektur](docs/OFFLINE_LLM_ARCHITEKTUR.md) für Modellimport, Datenschutz und benötigte Android-Tests.
 
 ## Sicherheits- und Backup-Architektur (Entwicklungsstand)
@@ -113,7 +113,7 @@ Für den optionalen Browser-Finanztest muss `playwright` samt Chromium installie
 python -m unittest discover -s tests -p test_offline_ui.py -v
 ```
 
-GitHub Actions prüft jetzt in drei unabhängigen Jobs: `static` (Finanz- und Projektverträge), `android` (Debug-APK-Kompilierung) und `browser` (Offline-Oberflächentests). Die tatsächlichen Ergebnisse müssen vor dem Release bestätigt werden. Das GitHub-Actions-Workflow `.github/workflows/android-ci.yml` ist eingerichtet. Ein erfolgreicher Android-SDK-Build auf GitHub und ein Test auf einem echten Smartphone müssen **noch überprüft** werden. Die aktuelle Sitzung konnte ohne installierte Android-SDK-/Gradle-Werkzeuge keinen lokalen APK-Build durchführen; siehe [Build-Status](docs/ANDROID_BUILD_STATUS.md).
+GitHub Actions prüft jetzt in drei unabhängigen Jobs: `static` (Finanz- und Projektverträge), `android` (Debug-APK-Kompilierung) und `browser` (Offline-Oberflächentests). Der erste erfolgreiche Lauf war [#40707208290](https://github.com/ShadowOne21/Haushaltbuch/actions/runs/40707208290): **3/3 Jobs grün**. Das GitHub-Actions-Workflow `.github/workflows/android-ci.yml` ist eingerichtet. GitHub hat eine **Debug-APK erstellt**. Ein realer Smartphone-Test, die alte App-Signatur und die sichere Datenmigration bleiben offen; siehe [Build-Status](docs/ANDROID_BUILD_STATUS.md).
 
 ## Wichtige Projektdetails
 - Die Paketkennung bleibt konstant, der sichtbare Name trägt keine Versionsnummer.
@@ -123,7 +123,7 @@ GitHub Actions prüft jetzt in drei unabhängigen Jobs: `static` (Finanz- und Pr
 - Neue Funktionen erhalten eigene Commits. `main` ist für geprüfte Releases reserviert.
 
 ## Nächste Schritte
-1. GitHub-Actions-Android-Build und Tests erfolgreich verifizieren; gegebenenfalls Buildfehler korrigieren.
+1. ✅ Erster GitHub-Actions-Debug-Build und alle drei CI-Jobs erfolgreich (Lauf #40707208290); eine zusätzliche APK-Inhaltsprüfung wird eingeführt.
 2. Auf einem realen Android-Gerät starten und Datenmigration prüfen.
 3. Ursprünglichen Signaturschlüssel sicher klären, bevor eine App als Update verteilt wird.
 4. Erst dann `v0.1` releasen und `develop/v0.11` neu anlegen.
