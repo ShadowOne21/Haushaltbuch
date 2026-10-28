@@ -69,7 +69,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 </section>
 <section id="pg-ai" class="page">
  <div class="dash-head"><h2 style="font-size:19px;margin:0">Finanzassistent</h2><span class="pill">100 % offline</span></div>
- <div class="ai-status"><strong>Lokaler Analyse-Chat (Testversion)</strong><br>Antworten aus deinen gespeicherten Finanzdaten. Keine Internetübertragung. Dieser Assistent nutzt eine lokale Frageerkennung und exakte Berechnungen – <strong>noch kein generatives KI-Sprachmodell</strong>.</div>
+ <div class="ai-status"><strong>Offline-Finanzassistent</strong><br>Geprüfte Finanzwerte kommen aus der Buchhaltung. Optional kann ein selbst importiertes lokales KI-Modell qualitative Erklärungen geben. Ohne Modell bleibt der Regelassistent aktiv.</div><div class="panel"><h2>Lokales KI-Modell (optional)</h2><p class="sub" id="localModelStatus" role="status">Modellstatus wird geladen.</p><div class="stack"><button class="btn secondary full" type="button" onclick="selectLocalModel()">Lokales .litertlm-Modell auswählen</button><button class="btn ghost full" type="button" onclick="confirmRemoveLocalModel()">Lokales Modell entfernen</button></div><p class="sub">Ein Modell wird nicht heruntergeladen und nicht auf GitHub gespeichert. Ein Import kann mehrere Gigabyte Gerätespeicher benötigen. Die KI erzeugt nur zusätzliche, ungeprüfte Text-Erklärungen.</p></div>
  <div class="panel"><h2>Frage auswählen</h2><div id="aiSuggestions" class="tags">
   <button class="assistant-chip" type="button" data-question="Wie viel habe ich dieses Jahr für Benzin ausgegeben?">⛽ Benzinkosten</button>
   <button class="assistant-chip" type="button" data-question="Welche Kategorie war dieses Jahr am teuersten?">📊 Teuerste Kategorie</button>
@@ -83,7 +83,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
  <div class="panel"><div class="row"><h2>Chat</h2><button type="button" class="btn ghost small" onclick="clearChat()">Chat leeren</button></div>
  <div class="chat-messages" id="aiMessages" role="log" aria-live="polite"></div>
  <form id="aiForm" class="chat-row" autocomplete="off"><input id="aiInput" maxlength="350" placeholder="Frage zu deinen Finanzen …" aria-label="Deine Frage" required><button class="btn" type="submit">Senden</button></form>
- <p class="chat-caption">Lokaler, regelbasierter Assistent. Jahresvergleiche und Monatsverläufe nutzen geprüfte Finanzberechnungen. Noch kein generatives Sprachmodell. Der Chatverlauf wird nicht gespeichert; keine Daten werden an Server übertragen.</p>
+ <p class="chat-caption">Geprüfte Finanzbeträge stammen ausschließlich aus den lokalen Berechnungen. Generierte Erklärungen sind separat markiert und können Fehler enthalten. Der Chatverlauf wird nicht gespeichert; keine Internetübertragung.</p>
  </div>
 </section>
 <section id="pg-more" class="page">
@@ -466,7 +466,7 @@ function exportCSV(){const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';const
 let chatMessages=[];
 function chatAdd(role,text){chatMessages.push({role,text:String(text).slice(0,4000)});if(chatMessages.length>45)chatMessages=chatMessages.slice(-45);renderAI();}
 function clearChat(){chatMessages=[];renderAI();}
-function renderAI(){const log=$('aiMessages');if(!log)return;
+function renderAI(){refreshLocalModelStatus();const log=$('aiMessages');if(!log)return;
  log.textContent='';
  if(!chatMessages.length){let e=document.createElement('div');e.className='empty';e.textContent='Stelle eine Frage zu deinen Einnahmen, Ausgaben, Fixbeträgen oder Kontoständen.';log.appendChild(e)}
  else for(const m of chatMessages){let el=document.createElement('div');el.className='chat-bubble '+(m.role==='user'?'chat-user':'chat-assistant');el.textContent=m.text;log.appendChild(el)}
@@ -476,6 +476,50 @@ function hasFinanceRecords(y,m){
  return monthEntries(y,m).some(e=>!e.excludeFromTotals&&e.type!=='transfer')
   ||fixedForMonth('income',y,m).length>0||fixedForMonth('expense',y,m).length>0;
 }
+let llmRequestPending=false, llmFallbackPending=null;
+function getLocalModelStatus(){
+ try{
+   return window.HaushaltsLLM&&typeof window.HaushaltsLLM.status==='function'
+     ?JSON.parse(window.HaushaltsLLM.status()):{installed:false};
+ }catch(_){return {installed:false}}
+}
+function refreshLocalModelStatus(){
+ const el=$('localModelStatus');if(!el)return;
+ const status=getLocalModelStatus();
+ el.textContent=status.installed
+  ?'Lokales Modell eingerichtet ('+(status.bytes/1048576).toFixed(0)+' MiB), CPU. Antworten werden nur auf dem Gerät erzeugt.'
+  :'Kein KI-Modell importiert. Der regelbasierte Finanzassistent funktioniert weiterhin offline.';
+}
+function selectLocalModel(){
+ if(!window.HaushaltsLLM){toast('Modellimport nur in der Android-App verfügbar');return}
+ if(!confirm('Nur eine vertrauenswürdige lokale .litertlm-Datei auswählen. Große Modelle brauchen mehrere Gigabyte freien Gerätespeicher. Fortfahren?'))return;
+ window.HaushaltsLLM.selectModel();
+}
+function confirmRemoveLocalModel(){
+ if(!window.HaushaltsLLM||!getLocalModelStatus().installed){toast('Kein lokales Modell vorhanden');return}
+ if(confirm('Das importierte lokale KI-Modell aus dem App-Speicher entfernen? Finanzdaten bleiben erhalten.'))
+   window.HaushaltsLLM.removeModel();
+}
+function onLocalModelStatus(ok,message){
+ refreshLocalModelStatus();
+ toast(ok?'Lokales Modell aktualisiert':String(message||'Modellfehler').slice(0,160));
+}
+function onLocalModelAnswer(ok,message){
+ const fallback=llmFallbackPending;
+ llmFallbackPending=null;llmRequestPending=false;
+ if(!ok){
+   if(fallback)chatAdd('assistant',fallback);
+   chatAdd('assistant','Lokale KI nicht verfügbar. Die geprüften Finanzwerte wurden dadurch nicht verändert.');
+   return;
+ }
+ const answer=String(message||'').trim().slice(0,1400);
+ // A generative output must never invent, revise or restate money figures.
+ if(!answer||/[0-9€$£]|\b(?:EUR|USD|Euro|IBAN)\b/i.test(answer)){
+   chatAdd('assistant','Die zusätzliche KI-Erklärung wurde unterdrückt, weil sie möglicherweise unbelegte Zahlen enthält. Nutze die geprüften Finanzwerte oben.');
+   return;
+ }
+ chatAdd('assistant','Lokale KI-Erklärung (nicht geprüft):\n'+answer);
+}
 function askFinance(text){
  text=String(text||'').trim();if(!text)return;
  chatAdd('user',text);
@@ -484,15 +528,25 @@ function askFinance(text){
    return;
  }
  try{
-   // Only computed aggregates and recording flags reach the future LLM facts layer.
-   const factsContext={year,selectedMonth,metric,categoriesFor,hasRecords:hasFinanceRecords};
-   const verified=window.FinanceFacts&&window.FinanceFacts.answer(text,factsContext);
-   const response=verified||window.FinanceAssistant.answer(text,{
-      data,year,selectedMonth,metric,annual,categoriesFor,fixedSum,
-      fixedForMonth,accountBalance
+   const context={year,selectedMonth,metric,categoriesFor,hasRecords:hasFinanceRecords};
+   const verified=window.FinanceFacts&&window.FinanceFacts.answer(text,context);
+   const oldResponse=verified?null:window.FinanceAssistant.answer(text,{
+     data,year,selectedMonth,metric,annual,categoriesFor,fixedSum,
+     fixedForMonth,accountBalance
    });
-   chatAdd('assistant',response.text);
+   const installed=getLocalModelStatus().installed;
+   if(verified)chatAdd('assistant',verified.text);
+   else if(!installed || oldResponse?.type!=='fallback')chatAdd('assistant',oldResponse.text);
+   const shouldExplain=installed && (verified || oldResponse?.type==='fallback');
+   if(!shouldExplain)return;
+   if(llmRequestPending){chatAdd('assistant','Die lokale KI bearbeitet noch eine andere Frage.');return}
+   llmRequestPending=true;
+   llmFallbackPending=verified?null:oldResponse?.text||null;
+   if(!verified)chatAdd('assistant','Die lokale KI bearbeitet deine Frage. Ohne verifizierte Daten kann sie keine persönlichen Beträge nennen.');
+   // Never send raw financial records or even account identifiers into the model.
+   window.HaushaltsLLM.ask(text,verified?.text||'Keine verifizierten personenbezogenen Finanzzahlen für diese Frage vorhanden.');
  }catch(err){
+   llmRequestPending=false;
    chatAdd('assistant','Diese Frage konnte nicht zuverlässig verarbeitet werden.');
  }
 }
