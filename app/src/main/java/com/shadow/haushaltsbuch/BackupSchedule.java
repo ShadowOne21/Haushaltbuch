@@ -20,18 +20,27 @@ final class BackupSchedule {
                 || hour < 0 || hour > 23 || minute < 0 || minute > 59
                 || zone == null)
             throw new IllegalArgumentException("Invalid backup schedule");
-        Calendar now = Calendar.getInstance(zone);
-        now.setTimeInMillis(nowMillis);
+        Calendar day = Calendar.getInstance(zone);
+        day.setTimeInMillis(nowMillis);
+        if ("weekly".equals(frequency)) {
+            int delta = (weekday - day.get(Calendar.DAY_OF_WEEK) + 7) % 7;
+            day.add(Calendar.DAY_OF_MONTH, delta);
+        }
+        Calendar next = atLocalTime(day, zone, hour, minute);
+        if (next.getTimeInMillis() <= nowMillis) {
+            // Build the target afresh; incrementing a normalized 03:30 during
+            // a spring DST gap would incorrectly carry 03:30 into future days.
+            day.add(Calendar.DAY_OF_MONTH, "weekly".equals(frequency) ? 7 : 1);
+            next = atLocalTime(day, zone, hour, minute);
+        }
+        return next.getTimeInMillis();
+    }
+
+    private static Calendar atLocalTime(Calendar day, TimeZone zone, int hour, int minute) {
         Calendar next = Calendar.getInstance(zone);
         next.clear();
-        next.set(now.get(Calendar.YEAR), now.get(Calendar.MONTH),
-                now.get(Calendar.DAY_OF_MONTH), hour, minute, 0);
-        if ("weekly".equals(frequency)) {
-            int delta = (weekday - now.get(Calendar.DAY_OF_WEEK) + 7) % 7;
-            next.add(Calendar.DAY_OF_MONTH, delta);
-        }
-        if (next.getTimeInMillis() <= nowMillis)
-            next.add(Calendar.DAY_OF_MONTH, "weekly".equals(frequency) ? 7 : 1);
-        return next.getTimeInMillis();
+        next.set(day.get(Calendar.YEAR), day.get(Calendar.MONTH),
+                day.get(Calendar.DAY_OF_MONTH), hour, minute, 0);
+        return next;
     }
 }
