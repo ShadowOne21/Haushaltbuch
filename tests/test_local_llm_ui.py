@@ -1,0 +1,91 @@
+"""Offline LLM UI regressions using a fake native engine (no model binary)."""
+import base64
+from pathlib import Path
+import unittest
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+ASSETS=ROOT/'app/src/main/assets'
+
+def render_with_inline_scripts(page):
+    html=(ASSETS/'index.html').read_text(encoding='utf-8')
+    for name in ('assistant.js','finance-facts.js'):
+        html=html.replace('<script src="'+name+'"></script>',
+            '<script>'+(ASSETS/name).read_text(encoding='utf-8')+'</script>')
+    icon=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode()
+    html=html.replace('src="app_icon.png"','src="data:image/png;base64,'+icon+'"')
+    page.set_content(html,wait_until='load')
+
+class LocalLlmUiTests(unittest.TestCase):
+    def test_fallback_and_no_unverified_amounts(self):
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+            try:
+                page=browser.new_page(locale='de-DE')
+                errors=[];requests=[]
+                page.on('pageerror',lambda e: errors.append(str(e)))
+                page.on('request',lambda request: requests.append(request.url))
+                page.goto('about:blank')
+                page.evaluate("""() => {
+                  const memory=new Map();
+                  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+                    getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,String(v)),
+                    removeItem:k=>memory.delete(k)
+                  }});
+                  window.__asked=[];
+                  window.HaushaltsLLM={
+                    status:()=>JSON.stringify({installed:true,bytes:131072000,backend:'CPU'}),
+                    ask:(q,facts)=>{
+                      window.__asked.push({q,facts});
+                      setTimeout(()=>onLocalModelAnswer(true,
+                        'Eine Reserve schützt vor ungeplanten Ausgaben.'),0);
+                    },
+                    selectModel:()=>{},removeModel:()=>{}
+                  };
+                }""")
+                render_with_inline_scripts(page)
+                page.locator('#nav [data-page="ai"]').click()
+                page.locator('#aiInput').fill('Was ist der Unterschied zwischen Budget und Reserve?')
+                page.locator('#aiForm button').click()
+                page.get_by_text('Lokale KI-Erklärung (nicht geprüft):',exact=False).wait_for()
+                asked=page.evaluate('window.__asked')
+                self.assertEqual(len(asked),1)
+                self.assertIn('Budget',asked[0]['q'])
+                self.assertNotIn('iban',asked[0]['facts'].lower())
+                self.assertNotIn('transactions',asked[0]['facts'].lower())
+                self.assertIn('Eine Reserve schützt',page.locator('#aiMessages').inner_text())
+                # Generated monetary numbers are refused, not displayed as facts.
+                page.evaluate("onLocalModelAnswer(true,'Du hast 3.000 Euro verfügbar.')")
+                chat=page.locator('#aiMessages').inner_text()
+                self.assertIn('unterdrückt',chat)
+                self.assertNotIn('3.000 Euro',chat)
+                self.assertEqual(requests,[])
+                self.assertEqual(errors,[])
+            finally:
+                browser.close()
+
+    def test_no_model_keeps_rule_based_chat(self):
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+            try:
+                page=browser.new_page(locale='de-DE')
+                page.goto('about:blank')
+                page.evaluate("""() => {
+                  const memory=new Map();
+                  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+                    getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,String(v)),
+                    removeItem:k=>memory.delete(k)
+                  }});
+                }""")
+                render_with_inline_scripts(page)
+                page.locator('#nav [data-page="ai"]').click()
+                self.assertIn('Kein KI-Modell',page.locator('#localModelStatus').inner_text())
+                page.locator('#aiInput').fill('Was kannst du?')
+                page.locator('#aiForm button').click()
+                self.assertIn('regelbasierten Finanzassistenten',
+                    page.locator('.chat-assistant').last.inner_text())
+            finally:
+                browser.close()
+
+if __name__=='__main__':
+    unittest.main()
