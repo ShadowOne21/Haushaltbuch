@@ -5,6 +5,7 @@ Der sichtbare App-Name bleibt immer **Haushaltsbuch**.
 GitHub: `ShadowOne21/Haushaltbuch` – der Repository-Name hat kein zweites „s“.
 Verbindliche Regeln stehen in [PROJECT_RULES.md](PROJECT_RULES.md).
 Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haushaltbuch/issues/1).
+Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](docs/ANDROID_BUILD_STATUS.md).
 
 ## Gegenwärtig implementiert
 - Lokale Einnahmen, Ausgaben, Kategorien und Monats-/Jahresansichten
@@ -102,7 +103,7 @@ Für den optionalen Browser-Finanztest muss `playwright` samt Chromium installie
 python -m unittest discover -s tests -p test_offline_ui.py -v
 ```
 
-Das GitHub-Actions-Workflow `.github/workflows/android-ci.yml` ist eingerichtet. Ein erfolgreicher Android-SDK-Build auf GitHub und ein Test auf einem echten Smartphone müssen **noch überprüft** werden.
+Das GitHub-Actions-Workflow `.github/workflows/android-ci.yml` ist eingerichtet. Ein erfolgreicher Android-SDK-Build auf GitHub und ein Test auf einem echten Smartphone müssen **noch überprüft** werden. Die aktuelle Sitzung konnte ohne installierte Android-SDK-/Gradle-Werkzeuge keinen lokalen APK-Build durchführen; siehe [Build-Status](docs/ANDROID_BUILD_STATUS.md).
 
 ## Wichtige Projektdetails
 - Die Paketkennung bleibt konstant, der sichtbare Name trägt keine Versionsnummer.
