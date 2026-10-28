@@ -199,7 +199,9 @@ function answer(input,ctx){
   const after=current.net-amount;
   return {text:`Rechenbeispiel für ${MONTHS[now.getMonth()]} ${now.getFullYear()}:\n• Aktueller geplanter Monatssaldo: ${MONEY(current.net)}\n• Geplante Anschaffung: −${MONEY(amount)}\n• Saldo danach: ${MONEY(after)}\n\n${after<0?'Der Monatssaldo wäre damit negativ.':'Rechnerisch bleibt ein positiver Monatssaldo.'} Das sagt noch nicht aus, ob der Kauf tatsächlich finanzierbar ist: offene Rechnungen, Rücklagen und Kontobestände müssen berücksichtigt werden.`,type:'simulate'};
  }
- if(/(warum|vergleich|verglich|unterschied|teurer als|mehr als|weniger als|verandert|verändert)/.test(q)&&(!inCategory||p.months.length>=2)){
+ if(/(warum|vergleich|verglich|unterschied|teurer als|mehr als|weniger als|verandert|verändert)/.test(q)
+  && (p.months.length>=2 || /\b(ausgaben|ausgabe|einnahmen|kosten|teurer|monat|monate|ausgegeben|kategorie)\b/.test(q))
+  && (!inCategory||p.months.length>=2)){
   let idxs=p.months.length>=2?p.months.slice(0,2):[];
   let a,b,y1=p.y,y2=p.y;
   if(idxs.length>=2){a=idxs[0];b=idxs[1];}
