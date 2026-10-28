@@ -65,6 +65,12 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn('PortableBackup.encryptWithDerivedKey',scheduler)
         self.assertIn('new SecureStore(context).read()',scheduler)
         self.assertIn('extends Worker',worker)
+        # A revoked local SAF folder is a persistent failure. For periodic
+        # work, let the next daily/weekly cycle report it again instead of
+        # hammering the device with retry/backoff attempts.
+        self.assertIn('AutomaticBackup.perform(getApplicationContext());',worker)
+        self.assertIn('return Result.success();',worker)
+        self.assertNotIn('Result.retry()',worker)
         self.assertIn('deriveForSchedule',portable)
         self.assertIn('new SecureRandom().nextBytes(iv)',portable)
         self.assertIn('chooseAutomaticFolder(',bridge)
