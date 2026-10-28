@@ -10,8 +10,9 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 
-import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.PeriodicWorkRequest;
+import androidx.work.Data;
+import androidx.work.ExistingWorkPolicy;
+import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 
 import java.io.InputStream;
@@ -45,7 +46,8 @@ import org.json.JSONArray;
  * request backups: do not describe it as a hardware-authenticated user action.
  */
 public final class AutomaticBackup {
-    static final String WORK_NAME = "haushaltsbuch.offline.auto-backup";
+    static final String LEGACY_PERIODIC_NAME = "haushaltsbuch.offline.auto-backup";
+    static final String WORK_NAME = "haushaltsbuch.offline.auto-backup.wallclock.v2";
     private static final String PREFS = "haushaltsbuch.auto_backup.v1";
     private static final String KEY_ALIAS = "haushaltsbuch.autobackup.wrap.v1";
     private static final SecureRandom RNG = new SecureRandom();
@@ -67,7 +69,7 @@ public final class AutomaticBackup {
                 && DocumentsContract.isTreeUri(folder);
     }
 
-    public static String configure(Context context, Uri folder, String frequency, int weekday,
+    public static synchronized String configure(Context context, Uri folder, String frequency, int weekday,
                                    int hour, int minute, int keep, String password) {
         if (!isLocalTree(folder)) return "ERR:local-folder-required";
         if (!"daily".equals(frequency) && !"weekly".equals(frequency)) return "ERR:frequency";
@@ -102,7 +104,7 @@ public final class AutomaticBackup {
                     .remove("lastError")
                     .commit();
             if (!saved) return "ERR:storage";
-            schedule(context, frequency, weekday, hour, minute);
+            replanForClockChange(context);
             return "OK";
         } catch (Exception e) {
             // No partially enabled backup schedule should survive a setup failure.
@@ -113,12 +115,14 @@ public final class AutomaticBackup {
         }
     }
 
-    public static void disable(Context context) {
+    public static synchronized void disable(Context context) {
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME);
+        WorkManager.getInstance(context).cancelUniqueWork(LEGACY_PERIODIC_NAME);
         prefs(context).edit()
                 .remove("folder").remove("frequency").remove("weekday")
                 .remove("hour").remove("minute").remove("salt").remove("wrappedKey")
                 .remove("session").remove("trackedFiles").remove("keep")
+                .remove("generation").remove("nextScheduledAt")
                 .remove("lastSuccess").remove("lastError")
                 .putBoolean("enabled", false).commit();
         try {
@@ -128,30 +132,71 @@ public final class AutomaticBackup {
         } catch (Exception ignored) {}
     }
 
-    private static void schedule(Context context, String frequency, int weekday, int hour, int minute) {
-        boolean weekly = "weekly".equals(frequency);
-        long interval = weekly ? 7 : 1;
-        long delay = delayToNextScheduledTime(weekly, weekday, hour, minute);
-        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(
-                AutoBackupWorker.class, interval, TimeUnit.DAYS)
-                .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-                .build();
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request);
+    /**
+     * Replace any old initial-delay/periodic work when the local timezone or
+     * system clock changes. Also migrates enabled installs from periodic v1.
+     * No financial data or password is supplied to WorkManager.
+     */
+    public static synchronized void replanForClockChange(Context context) {
+        SharedPreferences p = prefs(context);
+        WorkManager wm = WorkManager.getInstance(context);
+        wm.cancelUniqueWork(LEGACY_PERIODIC_NAME);
+        if (!p.getBoolean("enabled", false)) return;
+        byte[] random = new byte[16];
+        RNG.nextBytes(random);
+        String generation = Base64.encodeToString(random, Base64.NO_WRAP);
+        if (!p.edit().putString("generation", generation).commit()) {
+            markError(context, "Zeitplanung konnte nicht gespeichert werden");
+            return;
+        }
+        try {
+            enqueueAtNextLocalTime(context, p, generation, ExistingWorkPolicy.REPLACE);
+        } catch (RuntimeException e) {
+            markError(context, "Zeitplanung konnte nicht aktualisiert werden");
+        }
     }
 
-    /** Future first run at the requested local wall-clock time. Actual run can be delayed by Android. */
-    static long delayToNextScheduledTime(boolean weekly, int weekday, int hour, int minute) {
-        Calendar now = Calendar.getInstance();
-        Calendar next = (Calendar) now.clone();
-        next.set(Calendar.HOUR_OF_DAY, hour);
-        next.set(Calendar.MINUTE, minute);
-        next.set(Calendar.SECOND, 0);
-        next.set(Calendar.MILLISECOND, 0);
-        if (weekly) next.set(Calendar.DAY_OF_WEEK, weekday);
-        if (next.getTimeInMillis() <= now.getTimeInMillis())
-            next.add(Calendar.DAY_OF_MONTH, weekly ? 7 : 1);
-        return Math.max(1000, next.getTimeInMillis() - now.getTimeInMillis());
+    /** Existing schedules are migrated once when the app first opens after updating. */
+    public static synchronized void reconcileSchedule(Context context) {
+        SharedPreferences p = prefs(context);
+        if (p.getBoolean("enabled", false)
+                && p.getString("generation", "").isEmpty())
+            replanForClockChange(context);
+        else
+            WorkManager.getInstance(context).cancelUniqueWork(LEGACY_PERIODIC_NAME);
+    }
+
+    public static synchronized boolean isCurrentGeneration(Context context, String generation) {
+        if (generation == null || generation.isEmpty()) return false;
+        SharedPreferences p = prefs(context);
+        return p.getBoolean("enabled", false)
+                && generation.equals(p.getString("generation", ""));
+    }
+
+    /** Append, don't replace the running worker; a stale generation never appends. */
+    static synchronized void scheduleFollowingRun(Context context, String generation) {
+        if (!isCurrentGeneration(context, generation)) return;
+        try {
+            enqueueAtNextLocalTime(context, prefs(context), generation,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE);
+        } catch (RuntimeException e) {
+            markError(context, "Folgesicherung konnte nicht geplant werden");
+        }
+    }
+
+    private static void enqueueAtNextLocalTime(Context context, SharedPreferences p,
+                                               String generation, ExistingWorkPolicy policy) {
+        long now = System.currentTimeMillis();
+        long next = BackupSchedule.nextRun(now, p.getString("frequency", "off"),
+                p.getInt("weekday", Calendar.SUNDAY), p.getInt("hour", 20),
+                p.getInt("minute", 0), java.util.TimeZone.getDefault());
+        Data input = new Data.Builder().putString("scheduleGeneration", generation).build();
+        OneTimeWorkRequest work = new OneTimeWorkRequest.Builder(AutoBackupWorker.class)
+                .setInputData(input)
+                .setInitialDelay(Math.max(1000, next - now), TimeUnit.MILLISECONDS)
+                .build();
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, policy, work);
+        p.edit().putLong("nextScheduledAt", next).apply();
     }
 
     private static SecretKey wrapKey() throws Exception {
@@ -352,6 +397,7 @@ public final class AutomaticBackup {
             result.put("minute", p.getInt("minute", 0));
             result.put("keep", p.getInt("keep", 14));
             result.put("trackedCount", new JSONArray(p.getString("trackedFiles", "[]")).length());
+            result.put("nextScheduledAt", p.getLong("nextScheduledAt", 0));
             result.put("lastSuccess", p.getLong("lastSuccess", 0));
             result.put("lastError", p.getString("lastError", ""));
             return result.toString();
