@@ -107,14 +107,15 @@ class OfflineLlmManager(private val context: Context) {
             var engine: Engine? = null
             try {
                 Engine.setNativeMinLogSeverity(LogSeverity.ERROR)
-                val loadedEngine = Engine(EngineConfig(
+                val preparedEngine = Engine(EngineConfig(
                     modelPath = model.absolutePath,
                     backend = Backend.CPU(),
                     cacheDir = context.cacheDir.absolutePath
                 ))
-                engine = loadedEngine
-                loadedEngine.initialize()
-                val conversation = loadedEngine.createConversation(ConversationConfig(
+                // LiteRT-LM forbids close() when initialize() failed.
+                preparedEngine.initialize()
+                engine = preparedEngine
+                val conversation = preparedEngine.createConversation(ConversationConfig(
                     systemInstruction = Contents.of(SYSTEM_INSTRUCTION)
                 ))
                 val response = try {
@@ -132,7 +133,7 @@ class OfflineLlmManager(private val context: Context) {
                 callback.onResult(false,
                     "Das lokale Modell konnte diese Frage nicht bearbeiten. Die geprüften Finanzwerte bleiben verfügbar.")
             } finally {
-                // Close even when initialize() failed after allocating native resources.
+                // Only successfully initialized engines are owned and closed.
                 try { engine?.close() } catch (_: Exception) {}
             }
         }
