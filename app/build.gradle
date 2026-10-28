@@ -1,4 +1,4 @@
-plugins { id 'com.android.application' }
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 
 android {
     namespace 'com.shadow.haushaltsbuch'
@@ -19,4 +19,6 @@ dependencies {
     // Local recurring backups. WorkManager persists jobs over process/reboots.
     implementation 'androidx.work:work-runtime:2.11.2'
     implementation 'androidx.biometric:biometric:1.1.0'
+    // Google LiteRT-LM; model bytes are never bundled or downloaded.
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.18.0'
 }
