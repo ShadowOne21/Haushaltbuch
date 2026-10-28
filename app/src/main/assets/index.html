@@ -554,15 +554,20 @@ function askFinance(text){
    const installed=getLocalModelStatus().installed;
    if(verified)chatAdd('assistant',verified.text);
    else if(!installed || oldResponse?.type!=='fallback')chatAdd('assistant',oldResponse.text);
+   // The model can add a qualitative explanation, but only exact
+   // FinanceFacts aggregates may contain personal financial amounts.
    const shouldExplain=installed && !containsSensitiveFinancialIdentifier(text)
-     && (verified || oldResponse?.type==='fallback');
+     && Boolean(verified || oldResponse);
    if(installed && containsSensitiveFinancialIdentifier(text)){
      chatAdd('assistant','Sensible Konto-, Karten- oder Passwortangaben werden nicht an das lokale Sprachmodell weitergegeben. Bitte formuliere die Frage ohne Zugangsdaten.');
    }
    if(!shouldExplain)return;
    if(llmRequestPending){chatAdd('assistant','Die lokale KI bearbeitet noch eine andere Frage.');return}
    llmRequestPending=true;
-   llmFallbackPending=verified?null:oldResponse?.text||null;
+   // Only display the rule-based fallback after native failure if it
+   // was not already shown. Prevent duplicate or contradictory answers.
+   llmFallbackPending=verified||oldResponse?.type!=='fallback'
+      ?null:(oldResponse?.text||null);
    if(!verified)chatAdd('assistant','Die lokale KI bearbeitet deine Frage. Ohne verifizierte Daten kann sie keine persönlichen Beträge nennen.');
    // Never send raw financial records or even account identifiers into the model.
    window.HaushaltsLLM.ask(text,verified?.text||'Keine verifizierten personenbezogenen Finanzzahlen für diese Frage vorhanden.');
