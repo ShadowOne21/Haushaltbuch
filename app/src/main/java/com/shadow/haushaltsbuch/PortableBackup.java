@@ -29,11 +29,15 @@ public final class PortableBackup {
             byte[] salt = new byte[SALT_SIZE], iv = new byte[IV_SIZE];
             rng.nextBytes(salt); rng.nextBytes(iv);
             byte[] derived = derive(password, salt);
-            Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
-            aes.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(derived, "AES"), new GCMParameterSpec(TAG_BITS, iv));
-            aes.updateAAD(AAD);
-            byte[] encrypted = aes.doFinal(plain);
-            Arrays.fill(derived, (byte)0);
+            byte[] encrypted;
+            try {
+                Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+                aes.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(derived, "AES"), new GCMParameterSpec(TAG_BITS, iv));
+                aes.updateAAD(AAD);
+                encrypted = aes.doFinal(plain);
+            } finally {
+                Arrays.fill(derived, (byte)0);
+            }
             byte[] output = new byte[SALT_SIZE + IV_SIZE + encrypted.length];
             System.arraycopy(salt, 0, output, 0, SALT_SIZE);
             System.arraycopy(iv, 0, output, SALT_SIZE, IV_SIZE);
@@ -56,12 +60,17 @@ public final class PortableBackup {
             byte[] salt = Arrays.copyOfRange(blob, 0, SALT_SIZE);
             byte[] iv = Arrays.copyOfRange(blob, SALT_SIZE, SALT_SIZE + IV_SIZE);
             byte[] derived = derive(password, salt);
-            Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
-            aes.init(Cipher.DECRYPT_MODE, new SecretKeySpec(derived, "AES"), new GCMParameterSpec(TAG_BITS, iv));
-            aes.updateAAD(AAD);
-            byte[] plain = aes.doFinal(blob, SALT_SIZE + IV_SIZE, blob.length - SALT_SIZE - IV_SIZE);
-            Arrays.fill(derived, (byte)0);
-            return "OK:" + new String(plain, StandardCharsets.UTF_8);
+            try {
+                Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+                aes.init(Cipher.DECRYPT_MODE, new SecretKeySpec(derived, "AES"), new GCMParameterSpec(TAG_BITS, iv));
+                aes.updateAAD(AAD);
+                byte[] plain = aes.doFinal(blob, SALT_SIZE + IV_SIZE, blob.length - SALT_SIZE - IV_SIZE);
+                return "OK:" + new String(plain, StandardCharsets.UTF_8);
+            } finally {
+                // Also wipe the temporary key when the password is wrong or
+                // the authenticated ciphertext was modified (AEADBadTagException).
+                Arrays.fill(derived, (byte)0);
+            }
         } catch (Exception e) {
             // A corrupt backup and a wrong password intentionally get the same response.
             return "ERR:wrong-password-or-corrupt";
