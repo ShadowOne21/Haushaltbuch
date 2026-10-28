@@ -103,7 +103,7 @@ Für den optionalen Browser-Finanztest muss `playwright` samt Chromium installie
 python -m unittest discover -s tests -p test_offline_ui.py -v
 ```
 
-Das GitHub-Actions-Workflow `.github/workflows/android-ci.yml` ist eingerichtet. Ein erfolgreicher Android-SDK-Build auf GitHub und ein Test auf einem echten Smartphone müssen **noch überprüft** werden. Die aktuelle Sitzung konnte ohne installierte Android-SDK-/Gradle-Werkzeuge keinen lokalen APK-Build durchführen; siehe [Build-Status](docs/ANDROID_BUILD_STATUS.md).
+GitHub Actions prüft jetzt in drei unabhängigen Jobs: `static` (Finanz- und Projektverträge), `android` (Debug-APK-Kompilierung) und `browser` (Offline-Oberflächentests). Die tatsächlichen Ergebnisse müssen vor dem Release bestätigt werden. Das GitHub-Actions-Workflow `.github/workflows/android-ci.yml` ist eingerichtet. Ein erfolgreicher Android-SDK-Build auf GitHub und ein Test auf einem echten Smartphone müssen **noch überprüft** werden. Die aktuelle Sitzung konnte ohne installierte Android-SDK-/Gradle-Werkzeuge keinen lokalen APK-Build durchführen; siehe [Build-Status](docs/ANDROID_BUILD_STATUS.md).
 
 ## Wichtige Projektdetails
 - Die Paketkennung bleibt konstant, der sichtbare Name trägt keine Versionsnummer.

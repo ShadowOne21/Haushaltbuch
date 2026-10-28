@@ -14,6 +14,15 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - Keine INTERNET-Berechtigung im Projektmanifest.
 - Keine Modellgewichte, Keystores oder privaten Finanzdaten im Quellcode.
 
+## Neue Entwicklungsprüfungen (28.10.2026)
+- GitHub-Actions-Workflow in drei unabhängige Jobs aufgeteilt: `static`, `android`, `browser`. Ein Gradle-Fehler blockiert damit nicht länger die anderen Ergebnisse.
+- Android-Gradle-Datei setzt Java- und Kotlin-Bytecode einheitlich auf Java 17.
+- Eine ältere statische Prüfung bezog sich irrtümlich auf `loadedEngine`; sie wurde auf die tatsächliche `preparedEngine`-Variable angepasst.
+- Der lokale Modellimport prüft die Metadaten-Dateigröße und bei längeren Kopiervorgängen erneut den freien Gerätespeicher, mit einer 128-MiB-Sicherheitsreserve.
+- KI-Modellgewichte (`.litertlm`, `.gguf`, `.safetensors`) sind über `.gitignore` ausgeschlossen. Die statischen Sicherheitsprüfungen testen das.
+- Die bestätigten Bibliotheksversionen passen zur bisherigen API-Basis: Kotlin 2.4.21, LiteRT-LM 0.18.0, WorkManager 2.11.2, Android minSdk 24.
+- **Achtung:** Es liegt weiterhin kein erfolgreiches Android-SDK-Buildresultat vor. Das Installieren der SDK-Werkzeuge war in dieser Umgebung nicht möglich.
+
 ## Noch NICHT bestätigt
 - [ ] Android-APK mit tatsächlicher SDK-/Gradle-Kompilierung gebaut.
 - [ ] GitHub-Actions-Job mit grünem Resultat nachgewiesen.
