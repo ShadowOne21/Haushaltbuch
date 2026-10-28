@@ -130,5 +130,47 @@ class LocalLlmUiTests(unittest.TestCase):
             finally:
                 browser.close()
 
+
+    def test_native_rejection_clears_busy_and_allows_next_question(self):
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+            try:
+                page=browser.new_page(locale='de-DE')
+                errors=[]
+                page.on('pageerror',lambda error: errors.append(str(error)))
+                page.goto('about:blank')
+                page.evaluate("""() => {
+                  const mem=new Map();
+                  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+                    getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,String(v)),
+                    removeItem:k=>mem.delete(k)
+                  }});
+                  window.__asked=[];
+                  window.HaushaltsLLM={
+                    status:()=>JSON.stringify({installed:true,bytes:131072000,backend:'CPU'}),
+                    ask:(question,facts)=>window.__asked.push({question,facts}),
+                    selectModel:()=>{},removeModel:()=>{}
+                  };
+                }""")
+                render_with_inline_scripts(page)
+                page.locator('#nav [data-page="ai"]').click()
+                page.locator('#aiInput').fill('Kannst du meine Ausgaben erklären?')
+                page.locator('#aiForm button').click()
+                self.assertTrue(page.evaluate('llmRequestPending'))
+                self.assertEqual(len(page.evaluate('window.__asked')),1)
+                page.evaluate("onLocalModelAnswer(false,'Entsperren erforderlich')")
+                self.assertFalse(page.evaluate('llmRequestPending'))
+                self.assertIn('nicht verfügbar',page.locator('#aiMessages').inner_text())
+                page.locator('#aiInput').fill('Kannst du meine Einnahmen erklären?')
+                page.locator('#aiForm button').click()
+                self.assertTrue(page.evaluate('llmRequestPending'))
+                self.assertEqual(len(page.evaluate('window.__asked')),2)
+                page.evaluate("onLocalModelAnswer(true,'Deine Rücklagen lassen sich stärken.')")
+                self.assertFalse(page.evaluate('llmRequestPending'))
+                self.assertIn('Lokale KI-Erklärung (nicht geprüft)',page.locator('#aiMessages').inner_text())
+                self.assertEqual(errors,[])
+            finally:
+                browser.close()
+
 if __name__=='__main__':
     unittest.main()
