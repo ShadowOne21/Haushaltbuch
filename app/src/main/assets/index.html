@@ -532,6 +532,11 @@ function onLocalModelAnswer(ok,message){
  }
  chatAdd('assistant','Lokale KI-Erklärung (nicht geprüft):\n'+answer);
 }
+function containsSensitiveFinancialIdentifier(text){
+ const s=String(text||'').trim();
+ return /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/i.test(s.replace(/\s+/g,''))
+   || /\b(?:pin|tan|passwort|passphrase|kartenpruefnummer|kartennummer|cvv|cvc)\b/i.test(s);
+}
 function askFinance(text){
  text=String(text||'').trim();if(!text)return;
  chatAdd('user',text);
@@ -549,7 +554,11 @@ function askFinance(text){
    const installed=getLocalModelStatus().installed;
    if(verified)chatAdd('assistant',verified.text);
    else if(!installed || oldResponse?.type!=='fallback')chatAdd('assistant',oldResponse.text);
-   const shouldExplain=installed && (verified || oldResponse?.type==='fallback');
+   const shouldExplain=installed && !containsSensitiveFinancialIdentifier(text)
+     && (verified || oldResponse?.type==='fallback');
+   if(installed && containsSensitiveFinancialIdentifier(text)){
+     chatAdd('assistant','Sensible Konto-, Karten- oder Passwortangaben werden nicht an das lokale Sprachmodell weitergegeben. Bitte formuliere die Frage ohne Zugangsdaten.');
+   }
    if(!shouldExplain)return;
    if(llmRequestPending){chatAdd('assistant','Die lokale KI bearbeitet noch eine andere Frage.');return}
    llmRequestPending=true;
