@@ -79,6 +79,27 @@ class ProjectContractTests(unittest.TestCase):
         self.assertNotIn('.putString("password"',scheduler)
         self.assertNotIn('NetworkType.CONNECTED',scheduler)
 
+    def test_automatic_backup_retention_uses_verified_tracked_files(self):
+        base=ROOT/'app/src/main/java/com/shadow/haushaltsbuch'
+        storage=(base/'AutomaticBackup.java').read_text()
+        retention=(base/'BackupRetention.java').read_text()
+        activity=(base/'MainActivity.java').read_text()
+        html=(ROOT/'app/src/main/assets/index.html').read_text()
+        ci=(ROOT/'.github/workflows/android-ci.yml').read_text()
+        self.assertIn('readbackMatches(context.getContentResolver(), created, bytes)',storage)
+        self.assertLess(storage.index('readbackMatches(context.getContentResolver(), created, bytes)'),
+                        storage.index('BackupRetention.rotate(tracked, current, keep,'))
+        self.assertIn('encodeTrackedWithNew(tracked, current)',storage)
+        self.assertIn('session.equals(latest.getString("session", ""))',storage)
+        self.assertIn('BackupRetention.validKeep(keep)',storage)
+        self.assertIn('DocumentsContract.deleteDocument(',storage)
+        self.assertNotIn('queryChildDocuments(',storage)
+        self.assertIn('LinkedHashSet<String> recorded',retention)
+        self.assertIn('verifiedNewDocument',retention)
+        self.assertIn('pendingAutoKeep',activity)
+        self.assertIn('autoKeep',html)
+        self.assertIn('bash tests/run_backup_retention.sh',ci)
+
     def test_native_app_lock_is_fail_closed_and_offline(self):
         gradle=(ROOT/'app/build.gradle').read_text()
         self.assertIn("androidx.biometric:biometric:1.1.0",gradle)

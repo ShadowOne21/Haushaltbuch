@@ -150,12 +150,12 @@ class SecureStorageUiTests(unittest.TestCase):
                     removeItem:k=>map.delete(k)
                   }});
                   window.__scheduled=null;window.__disabled=false;
-                  window.__status={enabled:false,frequency:'off',weekday:1,hour:20,minute:0,
+                  window.__status={enabled:false,frequency:'off',weekday:1,hour:20,minute:0,keep:14,
                     lastSuccess:0,lastError:''};
                   window.HaushaltsBackup={
                     automaticStatus:()=>JSON.stringify(window.__status),
-                    chooseAutomaticFolder:(frequency,weekday,hour,minute,password)=>{
-                      window.__scheduled={frequency,weekday,hour,minute,password};
+                    chooseAutomaticFolder:(frequency,weekday,hour,minute,keep,password)=>{
+                      window.__scheduled={frequency,weekday,hour,minute,keep,password};
                     },
                     disableAutomatic:()=>{window.__disabled=true;
                       window.__status.enabled=false;return 'OK';}
@@ -169,6 +169,7 @@ class SecureStorageUiTests(unittest.TestCase):
                 page.locator('#autoFrequency').select_option('weekly')
                 page.locator('#autoWeekday').select_option('1')  # Sunday
                 page.locator('#autoTime').fill('21:30')
+                page.locator('#autoKeep').select_option('7')
                 # Short password is rejected before opening Android's folder picker.
                 page.locator('#autoPassword').fill('short')
                 page.locator('#autoPasswordRepeat').fill('short')
@@ -178,7 +179,7 @@ class SecureStorageUiTests(unittest.TestCase):
                 page.locator('#autoPasswordRepeat').fill('StrongPassphrase123')
                 page.locator('#autoSave').click()
                 self.assertEqual(page.evaluate('window.__scheduled'),
-                    dict(frequency='weekly',weekday=1,hour=21,minute=30,
+                    dict(frequency='weekly',weekday=1,hour=21,minute=30,keep=7,
                          password='StrongPassphrase123'))
                 self.assertNotIn('StrongPassphrase123',
                     page.evaluate("JSON.stringify(localStorage)"))
