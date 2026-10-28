@@ -169,6 +169,26 @@ class ProjectContractTests(unittest.TestCase):
         self.assertFalse(any(p.attrib.get(A+'name')=='android.permission.INTERNET'
             for p in manifest.findall('uses-permission')))
 
+    def test_crash_safe_local_model_recovery(self):
+        base=ROOT/'app/src/main/java/com/shadow/haushaltsbuch'
+        recovery=(base/'ModelFileRecovery.java').read_text()
+        model=(base/'OfflineLlmManager.kt').read_text()
+        html=(ROOT/'app/src/main/assets/index.html').read_text()
+        ci=(ROOT/'.github/workflows/android-ci.yml').read_text()
+        self.assertIn('ModelFileRecovery.recover(folder, MIN_BYTES)',model)
+        self.assertIn('recoveredPreviousModel = recovered.restoredPrevious',model)
+        self.assertIn('put("recoveredPrevious", recoveredPreviousModel)',model)
+        self.assertIn('ModelFileRecovery.removeAll(folder)',model)
+        self.assertIn('if (!prefs.edit().putString("sha256", sha).putLong("bytes", count).commit())',model)
+        self.assertIn('if (!model.delete())',model)
+        self.assertIn('previous.renameTo(model)',model)
+        self.assertIn('Vorheriges KI-Modell nach unterbrochenem Import wiederhergestellt.',html)
+        self.assertIn('previous.isFile() && !active.isFile()',recovery)
+        self.assertIn('active.length() < minBytes',recovery)
+        self.assertIn('switchedModelMayHaveStaleMetadata',recovery)
+        self.assertIn('name.startsWith("import-")',recovery)
+        self.assertIn('bash tests/run_model_recovery.sh',ci)
+
     def test_sensitive_file_ignore_patterns(self):
         ignored=(ROOT/'.gitignore').read_text()
         for ext in ('*.jks','*.keystore','*.db','*.apk','*.hbk','*.litertlm','*.gguf'):
