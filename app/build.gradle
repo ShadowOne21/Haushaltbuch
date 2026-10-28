@@ -14,3 +14,8 @@ android {
         versionName '0.1'
     }
 }
+
+dependencies {
+    // Local recurring backups. WorkManager persists jobs over process/reboots.
+    implementation 'androidx.work:work-runtime:2.11.2'
+}
