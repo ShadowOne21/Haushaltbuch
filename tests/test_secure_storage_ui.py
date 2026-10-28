@@ -130,5 +130,66 @@ class SecureStorageUiTests(unittest.TestCase):
             finally:
                 browser.close()
 
+
+    def test_automatic_backup_schedule_and_disable_ui(self):
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True,
+                executable_path='/usr/bin/chromium' if os.path.isfile('/usr/bin/chromium') else None,
+                args=['--no-sandbox'])
+            try:
+                page=browser.new_page(locale='de-DE')
+                errors=[]
+                page.on('pageerror', lambda e: errors.append(str(e)))
+                page.goto('about:blank')
+                page.evaluate("""() => {
+                  const map=new Map();
+                  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+                    getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,String(v)),
+                    removeItem:k=>map.delete(k)
+                  }});
+                  window.__scheduled=null;window.__disabled=false;
+                  window.__status={enabled:false,frequency:'off',weekday:1,hour:20,minute:0,
+                    lastSuccess:0,lastError:''};
+                  window.HaushaltsBackup={
+                    automaticStatus:()=>JSON.stringify(window.__status),
+                    chooseAutomaticFolder:(frequency,weekday,hour,minute,password)=>{
+                      window.__scheduled={frequency,weekday,hour,minute,password};
+                    },
+                    disableAutomatic:()=>{window.__disabled=true;
+                      window.__status.enabled=false;return 'OK';}
+                  };
+                }""")
+                load_app(page)
+                page.locator('#nav [data-page="more"]').click()
+                page.get_by_role('button',name='Automatische Sicherung einstellen').click()
+                self.assertEqual(page.locator('#autoEnableFields').evaluate(
+                    "(el)=>getComputedStyle(el).display"),'none')
+                page.locator('#autoFrequency').select_option('weekly')
+                page.locator('#autoWeekday').select_option('1')  # Sunday
+                page.locator('#autoTime').fill('21:30')
+                # Short password is rejected before opening Android's folder picker.
+                page.locator('#autoPassword').fill('short')
+                page.locator('#autoPasswordRepeat').fill('short')
+                page.locator('#autoSave').click()
+                self.assertIsNone(page.evaluate('window.__scheduled'))
+                page.locator('#autoPassword').fill('StrongPassphrase123')
+                page.locator('#autoPasswordRepeat').fill('StrongPassphrase123')
+                page.locator('#autoSave').click()
+                self.assertEqual(page.evaluate('window.__scheduled'),
+                    dict(frequency='weekly',weekday=1,hour=21,minute=30,
+                         password='StrongPassphrase123'))
+                self.assertNotIn('StrongPassphrase123',
+                    page.evaluate("JSON.stringify(localStorage)"))
+                # The password fields disappear immediately after the native request.
+                self.assertEqual(page.locator('#autoPassword').count(),0)
+                page.get_by_role('button',name='Automatische Sicherung einstellen').click()
+                page.locator('#autoFrequency').select_option('off')
+                page.locator('#autoSave').click()
+                self.assertTrue(page.evaluate('window.__disabled'))
+                self.assertIn('ausgeschaltet',page.locator('#autoBackupStatus').inner_text())
+                self.assertEqual(errors,[])
+            finally:
+                browser.close()
+
 if __name__=='__main__':
     unittest.main()
