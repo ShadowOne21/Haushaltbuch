@@ -526,7 +526,7 @@ function onLocalModelAnswer(ok,message){
  }
  const answer=String(message||'').trim().slice(0,1400);
  // A generative output must never invent, revise or restate money figures.
- if(!answer||/[0-9€$£]|\b(?:EUR|USD|Euro|IBAN)\b/i.test(answer)){
+ if(!answer||/[0-9\u0660-\u0669\u06F0-\u06F9\u0966-\u096F€$£]|\b(?:EUR|USD|Euro|IBAN)\b/i.test(answer)){
    chatAdd('assistant','Die zusätzliche KI-Erklärung wurde unterdrückt, weil sie möglicherweise unbelegte Zahlen enthält. Nutze die geprüften Finanzwerte oben.');
    return;
  }
