@@ -81,7 +81,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
  <div class="panel"><div class="row"><h2>Chat</h2><button type="button" class="btn ghost small" onclick="clearChat()">Chat leeren</button></div>
  <div class="chat-messages" id="aiMessages" role="log" aria-live="polite"></div>
  <form id="aiForm" class="chat-row" autocomplete="off"><input id="aiInput" maxlength="350" placeholder="Frage zu deinen Finanzen …" aria-label="Deine Frage" required><button class="btn" type="submit">Senden</button></form>
- <p class="chat-caption">Chatverlauf wird nur während dieser Sitzung angezeigt und nicht gespeichert. Die KI nimmt keine Änderungen an deinen Daten vor.</p>
+ <p class="chat-caption">Lokaler, regelbasierter Assistent. Jahresvergleiche und Monatsverläufe nutzen geprüfte Finanzberechnungen. Noch kein generatives Sprachmodell. Der Chatverlauf wird nicht gespeichert; keine Daten werden an Server übertragen.</p>
  </div>
 </section>
 <section id="pg-more" class="page">
@@ -94,6 +94,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <nav class="bottom nav-7" id="nav"><button data-page="overview" class="selected"><span class="ico">⌂</span>Jahr</button><button data-page="month"><span class="ico">▦</span>Monat</button><button data-page="add"><span class="ico">＋</span>Eintrag</button><button data-page="fixed"><span class="ico">≡</span>Fixes</button><button data-page="accounts"><span class="ico">▤</span>Konten</button><button data-page="ai"><span class="ico">✦</span>KI</button><button data-page="more"><span class="ico">⚙</span>Mehr</button></nav>
 <div id="modal" class="modal backdropHide"><div id="sheet" class="sheet"></div></div><div class="toast" id="toast"></div>
 <script src="assistant.js"></script>
+<script src="finance-facts.js"></script>
 <script>'use strict';
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const SUBS={
@@ -469,9 +470,29 @@ function renderAI(){const log=$('aiMessages');if(!log)return;
  else for(const m of chatMessages){let el=document.createElement('div');el.className='chat-bubble '+(m.role==='user'?'chat-user':'chat-assistant');el.textContent=m.text;log.appendChild(el)}
  log.scrollTop=log.scrollHeight;
 }
-function askFinance(text){text=String(text||'').trim();if(!text)return;chatAdd('user',text);
- try{const a=window.FinanceAssistant.answer(text,{data,year,selectedMonth,metric,annual,categoriesFor,fixedSum,fixedForMonth,accountBalance});chatAdd('assistant',a.text)}
- catch(err){chatAdd('assistant','Diese Frage konnte nicht verarbeitet werden. Bitte formuliere sie anders.');}
+function hasFinanceRecords(y,m){
+ return monthEntries(y,m).some(e=>!e.excludeFromTotals&&e.type!=='transfer')
+  ||fixedForMonth('income',y,m).length>0||fixedForMonth('expense',y,m).length>0;
+}
+function askFinance(text){
+ text=String(text||'').trim();if(!text)return;
+ chatAdd('user',text);
+ if(storageBlocked){
+   chatAdd('assistant','Deine Finanzdaten sind derzeit gesperrt. Ich kann ohne lesbare Daten keine verlässliche Antwort geben.');
+   return;
+ }
+ try{
+   // Only computed aggregates and recording flags reach the future LLM facts layer.
+   const factsContext={year,selectedMonth,metric,categoriesFor,hasRecords:hasFinanceRecords};
+   const verified=window.FinanceFacts&&window.FinanceFacts.answer(text,factsContext);
+   const response=verified||window.FinanceAssistant.answer(text,{
+      data,year,selectedMonth,metric,annual,categoriesFor,fixedSum,
+      fixedForMonth,accountBalance
+   });
+   chatAdd('assistant',response.text);
+ }catch(err){
+   chatAdd('assistant','Diese Frage konnte nicht zuverlässig verarbeitet werden.');
+ }
 }
 $('aiForm').addEventListener('submit',e=>{e.preventDefault();const inp=$('aiInput'),q=inp.value;inp.value='';askFinance(q)});
 document.querySelectorAll('#aiSuggestions [data-question]').forEach(b=>b.addEventListener('click',()=>askFinance(b.dataset.question)));
