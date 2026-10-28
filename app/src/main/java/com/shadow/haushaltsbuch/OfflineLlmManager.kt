@@ -53,11 +53,12 @@ class OfflineLlmManager(private val context: Context) {
                 if (!folder.exists() && !folder.mkdirs()) throw IllegalStateException("directory")
                 if (StatFs(folder.absolutePath).availableBytes < MIN_BYTES * 2)
                     throw IllegalStateException("space")
-                partial = File(folder, "import-" + System.nanoTime() + ".part")
+                val staging = File(folder, "import-" + System.nanoTime() + ".part")
+                partial = staging
                 var count = 0L
                 val hash = MessageDigest.getInstance("SHA-256")
                 context.contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(partial).use { output ->
+                    FileOutputStream(staging).use { output ->
                         val buffer = ByteArray(256 * 1024)
                         while (true) {
                             val n = input.read(buffer)
@@ -77,7 +78,7 @@ class OfflineLlmManager(private val context: Context) {
                 if (previous.exists() && !previous.delete()) throw IllegalStateException("previous")
                 val existed = model.exists()
                 if (existed && !model.renameTo(previous)) throw IllegalStateException("backup")
-                if (!partial.renameTo(model)) {
+                if (!staging.renameTo(model)) {
                     if (existed) previous.renameTo(model)
                     throw IllegalStateException("rename")
                 }
