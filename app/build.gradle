@@ -4,6 +4,16 @@ android {
     namespace 'com.shadow.haushaltsbuch'
     compileSdk 35
 
+    // Both Java sources and the Kotlin LiteRT wrapper target the same JVM bytecode.
+    // JDK 17 is installed by the Android CI workflow.
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
     defaultConfig {
         // Keep this ID unchanged: changing it installs a second app.
         applicationId 'com.shadow.haushaltsbuch.plus'
