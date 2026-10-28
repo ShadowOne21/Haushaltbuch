@@ -18,7 +18,7 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 - Offline-Dateiauswahl für das verschlüsselte Backup und dessen Wiederherstellung
 - Migration bisheriger unverschlüsselter WebView-Daten beim ersten erfolgreichen Start (Original erst danach logisch entfernt)
 
-**Noch nicht implementiert:** generatives lokales Sprachmodell und eine native Room-Datenbank. **Automatische tägliche/wöchentliche Backups und die native App-Sperre sind nun im Code enthalten**, aber Android-Build und Gerätetests stehen noch aus.
+**Noch nicht bereitgestellt:** eine geprüfte generative KI mit Modellgewichten und eine native Room-Datenbank. **LiteRT-LM ist jetzt als lokale CPU-Laufzeit mit manuellem Modellimport im Quellcode eingebunden**, aber es ist kein Sprachmodell enthalten, und Android-Build sowie Gerätetests stehen aus. Automatische Backups und App-Sperre sind ebenfalls im Code enthalten, aber noch nicht auf Android bestätigt.
 
 **Sicherheitsstatus:** Die neue verschlüsselte Datenspeicherung und Backup-Funktion wurden in den Quellcode integriert, sind aber **noch nicht auf realen Android-Geräten und nicht durch einen bestätigten SDK-Build geprüft**. Deshalb weiterhin **kein Einsatz für sensible Onlinebanking-Zugangsdaten**. Der Browser-Testmodus kann weiterhin `localStorage` für Testdaten nutzen; die native APK benötigt den Keystore-Bridge. Die App fordert keine `INTERNET`-Berechtigung an.
 
@@ -30,7 +30,7 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 - `finance-facts.js` stellt **nur berechnete, unveränderliche Aggregate** bereit. Der Chat kann jetzt Jahresvergleiche und Monatsverläufe mit Hinweisen auf fehlende Daten ausgeben. Änderungen an Buchungen und Zugriff auf Konto-IDs/IBANs sind nicht Teil dieser Schnittstelle.
 - Neue Chat-Kurzbefehle: **Jahresvergleich** und **Monatsverlauf**.
 - Automatische Entwicklerprüfungen: `node tests/test_finance_facts.cjs`; ein lokaler isolierter JavaScript-Test hat 30 Prüfungen bestanden.
-- **Noch kein echtes generatives On-Device-Sprachmodell** enthalten. Google LiteRT-LM ist als möglicher Laufzeitbaustein dokumentiert, aber nicht integriert.
+- **Neu: native LiteRT-LM-Laufzeit 0.18.0** (CPU) mit lokalem `.litertlm`-Import, SHA-256-Prüfsumme und optionaler generativer Erklärung. Ein Modell muss vom Nutzer separat legal bezogen und manuell ausgewählt werden. Ohne Modell bleibt der Regelassistent nutzbar. Die Laufzeit ist im Code, aber ein erfolgreicher Android-Build und eine echte Modellantwort auf dem Handy sind **noch nicht nachgewiesen**. Antworten des Modells sind unverifiziert; Ziffern und Währungsausdrücke werden in generierten Antworten vorsorglich unterdrückt.
 - Siehe [Offline-LLM-Architektur](docs/OFFLINE_LLM_ARCHITEKTUR.md) für Modellimport, Datenschutz und benötigte Android-Tests.
 
 ## Sicherheits- und Backup-Architektur (Entwicklungsstand)
