@@ -1,6 +1,7 @@
 package com.shadow.haushaltsbuch;
 
 import android.content.Context;
+import android.content.ContentResolver;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -12,6 +13,7 @@ import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
@@ -21,6 +23,8 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import javax.crypto.Cipher;
@@ -29,6 +33,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 /**
  * Private, fully offline recurring backup scheduler.
@@ -45,6 +50,7 @@ public final class AutomaticBackup {
     private static final SecureRandom RNG = new SecureRandom();
     private static final int GCM_TAG_BITS = 128;
     private static final int KEY_BYTES = 32;
+    private static final int MAX_TRACKED = 500;
 
     private AutomaticBackup() {}
 
@@ -61,12 +67,13 @@ public final class AutomaticBackup {
     }
 
     public static String configure(Context context, Uri folder, String frequency, int weekday,
-                                   int hour, int minute, String password) {
+                                   int hour, int minute, int keep, String password) {
         if (!isLocalTree(folder)) return "ERR:local-folder-required";
         if (!"daily".equals(frequency) && !"weekly".equals(frequency)) return "ERR:frequency";
         if (weekday < Calendar.SUNDAY || weekday > Calendar.SATURDAY
                 || hour < 0 || hour > 23 || minute < 0 || minute > 59)
             return "ERR:time";
+        if (!BackupRetention.validKeep(keep)) return "ERR:retention";
         if (password == null || password.length() < 12 || password.length() > 200)
             return "ERR:password";
         byte[] derived = null;
@@ -75,6 +82,8 @@ public final class AutomaticBackup {
             RNG.nextBytes(salt);
             derived = PortableBackup.deriveForSchedule(password, salt);
             String wrapped = wrapKey(derived);
+            byte[] newSession = new byte[16];
+            RNG.nextBytes(newSession);
             // Do not persist password, unencrypted derived key, or any finance data.
             boolean saved = prefs(context).edit()
                     .putString("folder", folder.toString())
@@ -84,7 +93,11 @@ public final class AutomaticBackup {
                     .putInt("minute", minute)
                     .putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
                     .putString("wrappedKey", wrapped)
+                    .putString("session", Base64.encodeToString(newSession, Base64.NO_WRAP))
+                    .putString("trackedFiles", "[]")
+                    .putInt("keep", keep)
                     .putBoolean("enabled", true)
+                    .remove("lastSuccess")
                     .remove("lastError")
                     .commit();
             if (!saved) return "ERR:storage";
@@ -104,6 +117,8 @@ public final class AutomaticBackup {
         prefs(context).edit()
                 .remove("folder").remove("frequency").remove("weekday")
                 .remove("hour").remove("minute").remove("salt").remove("wrappedKey")
+                .remove("session").remove("trackedFiles").remove("keep")
+                .remove("lastSuccess").remove("lastError")
                 .putBoolean("enabled", false).commit();
         try {
             KeyStore store = KeyStore.getInstance("AndroidKeyStore");
@@ -183,6 +198,7 @@ public final class AutomaticBackup {
         SharedPreferences state = prefs(context);
         if (!state.getBoolean("enabled", false)) return true;
         Uri folder = Uri.parse(state.getString("folder", ""));
+        String session = state.getString("session", "");
         if (!isLocalTree(folder)) {
             markError(context, "Ordner nicht lokal");
             return false;
@@ -196,7 +212,7 @@ public final class AutomaticBackup {
             byte[] salt = Base64.decode(state.getString("salt", ""), Base64.DEFAULT);
             String encrypted = PortableBackup.encryptWithDerivedKey(raw.substring(3), derived, salt);
             if (!encrypted.startsWith("HBK1:")) throw new IllegalStateException("encryption failed");
-            String filename = "Haushaltsbuch-" +
+            String filename = "Haushaltsbuch-Auto-" +
                     new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.GERMANY)
                             .format(new Date()) + ".hbk";
             Uri directory = DocumentsContract.buildDocumentUriUsingTree(
@@ -204,13 +220,40 @@ public final class AutomaticBackup {
             created = DocumentsContract.createDocument(context.getContentResolver(), directory,
                     "application/octet-stream", filename);
             if (created == null) throw new IllegalStateException("cannot create document");
+            byte[] bytes = encrypted.getBytes(StandardCharsets.UTF_8);
             try (OutputStream output = context.getContentResolver().openOutputStream(created, "wt")) {
                 if (output == null) throw new IllegalStateException("cannot open document");
-                output.write(encrypted.getBytes(StandardCharsets.UTF_8));
+                output.write(bytes);
                 output.flush();
             }
-            state.edit().putLong("lastSuccess", System.currentTimeMillis())
-                    .remove("lastError").apply();
+            // Never delete an older backup without first reading back every
+            // byte of the newly written document through the SAF provider.
+            if (!readbackMatches(context.getContentResolver(), created, bytes))
+                throw new IllegalStateException("backup readback mismatch");
+            SharedPreferences latest = prefs(context);
+            // If a user reconfigured/disabled backups while this ran, don't
+            // touch the new schedule's history or delete its documents.
+            if (!latest.getBoolean("enabled", false)
+                    || !session.equals(latest.getString("session", ""))) return true;
+            int keep = latest.getInt("keep", 14);
+            if (!BackupRetention.validKeep(keep)) throw new IllegalStateException("retention");
+            List<String> tracked = readTracked(latest, folder);
+            String current = created.toString();
+            // First persist the new URI so a crash cannot make it silently
+            // untracked before any old backup is removed.
+            if (!latest.edit().putString("trackedFiles", encodeTrackedWithNew(tracked, current))
+                    .commit()) throw new IllegalStateException("tracking write");
+            BackupRetention.Result rotated = BackupRetention.rotate(tracked, current, keep,
+                    uri -> DocumentsContract.deleteDocument(context.getContentResolver(),
+                            Uri.parse(uri)));
+            SharedPreferences.Editor finish = latest.edit()
+                    .putString("trackedFiles", encodeTracked(rotated.tracked))
+                    .putLong("lastSuccess", System.currentTimeMillis());
+            if (rotated.cleanupFailed)
+                finish.putString("lastError", "Backup gespeichert, alte Sicherungen konnten nicht vollständig entfernt werden");
+            else finish.remove("lastError");
+            if (!finish.commit())
+                markError(context, "Backup gespeichert, Aufbewahrungsstatus konnte nicht gespeichert werden");
             return true;
         } catch (Exception e) {
             if (created != null) try {
@@ -221,6 +264,50 @@ public final class AutomaticBackup {
         } finally {
             if (derived != null) Arrays.fill(derived, (byte) 0);
         }
+    }
+
+    private static boolean readbackMatches(ContentResolver resolver, Uri uri, byte[] expected)
+            throws Exception {
+        try (InputStream in = resolver.openInputStream(uri)) {
+            if (in == null) return false;
+            byte[] buffer = new byte[16 * 1024];
+            int offset = 0;
+            while (offset < expected.length) {
+                int n = in.read(buffer, 0, Math.min(buffer.length, expected.length - offset));
+                if (n < 0) return false;
+                if (n == 0) continue;
+                for (int i = 0; i < n; i++)
+                    if (buffer[i] != expected[offset + i]) return false;
+                offset += n;
+            }
+            return in.read() == -1;
+        }
+    }
+
+    private static List<String> readTracked(SharedPreferences p, Uri folder) throws Exception {
+        JSONArray array = new JSONArray(p.getString("trackedFiles", "[]"));
+        if (array.length() > MAX_TRACKED) throw new IllegalStateException("tracking limit");
+        List<String> entries = new ArrayList<>();
+        String prefix = folder.toString() + "/document/";
+        for (int i = 0; i < array.length(); i++) {
+            String entry = array.getString(i);
+            // Only document URIs that Android created inside the chosen tree.
+            // Never enumerate the user-selected folder or guess names.
+            if (!entry.startsWith(prefix)) throw new SecurityException("foreign document");
+            entries.add(entry);
+        }
+        return entries;
+    }
+
+    private static String encodeTrackedWithNew(List<String> prior, String current) {
+        List<String> updated = new ArrayList<>(prior);
+        updated.remove(current);
+        updated.add(current);
+        return encodeTracked(updated);
+    }
+
+    private static String encodeTracked(List<String> tracked) {
+        return new JSONArray(tracked).toString();
     }
 
     private static void markError(Context c, String reason) {
@@ -236,6 +323,8 @@ public final class AutomaticBackup {
             result.put("weekday", p.getInt("weekday", 1));
             result.put("hour", p.getInt("hour", 20));
             result.put("minute", p.getInt("minute", 0));
+            result.put("keep", p.getInt("keep", 14));
+            result.put("trackedCount", new JSONArray(p.getString("trackedFiles", "[]")).length());
             result.put("lastSuccess", p.getLong("lastSuccess", 0));
             result.put("lastError", p.getString("lastError", ""));
             return result.toString();
