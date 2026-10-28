@@ -104,7 +104,10 @@ public final class AutomaticBackup {
                     .remove("lastError")
                     .commit();
             if (!saved) return "ERR:storage";
-            replanForClockChange(context);
+            if (!replanForClockChange(context)) {
+                disable(context);
+                return "ERR:schedule";
+            }
             return "OK";
         } catch (Exception e) {
             // No partially enabled backup schedule should survive a setup failure.
@@ -137,22 +140,24 @@ public final class AutomaticBackup {
      * system clock changes. Also migrates enabled installs from periodic v1.
      * No financial data or password is supplied to WorkManager.
      */
-    public static synchronized void replanForClockChange(Context context) {
+    public static synchronized boolean replanForClockChange(Context context) {
         SharedPreferences p = prefs(context);
         WorkManager wm = WorkManager.getInstance(context);
         wm.cancelUniqueWork(LEGACY_PERIODIC_NAME);
-        if (!p.getBoolean("enabled", false)) return;
+        if (!p.getBoolean("enabled", false)) return true;
         byte[] random = new byte[16];
         RNG.nextBytes(random);
         String generation = Base64.encodeToString(random, Base64.NO_WRAP);
         if (!p.edit().putString("generation", generation).commit()) {
             markError(context, "Zeitplanung konnte nicht gespeichert werden");
-            return;
+            return false;
         }
         try {
             enqueueAtNextLocalTime(context, p, generation, ExistingWorkPolicy.REPLACE);
+            return true;
         } catch (RuntimeException e) {
             markError(context, "Zeitplanung konnte nicht aktualisiert werden");
+            return false;
         }
     }
 
