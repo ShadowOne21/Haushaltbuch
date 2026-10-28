@@ -28,6 +28,8 @@ jobs:
           java-version: '17'
       - name: Portable backup crypto (host-JVM, without Android SDK)
         run: bash tests/run_portable_backup_crypto.sh
+      - name: Local model crash recovery (host-JVM)
+        run: bash tests/run_model_recovery.sh
       - name: Project contracts
         run: python -m unittest discover -s tests -p test_project.py -v
       - name: Financial fact tests
