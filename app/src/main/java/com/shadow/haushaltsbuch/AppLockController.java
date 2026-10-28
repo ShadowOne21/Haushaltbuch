@@ -5,7 +5,6 @@ import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-import android.provider.Settings;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -170,14 +169,14 @@ final class AppLockController {
             requestDeviceCredential();
         } else if (Build.VERSION.SDK_INT >= 28
                 && BiometricManager.from(activity).canAuthenticate(
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG)
                     == BiometricManager.BIOMETRIC_SUCCESS) {
             // API 28–29 does not support STRONG | DEVICE_CREDENTIAL together.
             try {
                 BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
                         .setTitle("Haushaltsbuch entsperren")
                         .setSubtitle("Fingerabdruck oder Geräte-PIN")
-                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                         .setNegativeButtonText("Geräte-PIN verwenden")
                         .build();
                 prompting = true;
