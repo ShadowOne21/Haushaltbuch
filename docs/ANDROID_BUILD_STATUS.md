@@ -111,3 +111,16 @@ Offizielle Dokumentation:
 - Für automatische Löschung kommen nur die von der App gespeicherten Dokument-URIs in Frage. Es findet keine Dateisuche im Nutzerordner statt. Vor dem Löschen werden Anbieter, Dokument-URI, unveränderter automatisch erzeugter Dateiname und MIME-Typ verifiziert. Umbenannte und manuell erzeugte Dateien bleiben unberührt.
 - Der Schutz ist ausdrücklich konservativ: fehlende Berechtigungen und fehlgeschlagene Löschungen führen zu einer Statuswarnung statt zum Löschen weiterer Dateien. Backup-Dateien früherer Konfigurationen werden nicht nachträglich beseitigt.
 - JVM-Verhaltenstest `bash tests/run_backup_retention.sh`, statische Projektverträge und simulierte Android-UI-Regression sind in den GitHub-CI-Workflow aufgenommen; ein erfolgreicher neuer CI-Lauf und der native Android-Gerätetest sind noch offen.
+
+## Kalenderbasierte automatische Sicherungen (28.10.2026; Entwicklung, nicht freigegeben)
+
+- [x] Der zuvor starre periodische WorkManager-Auftrag wurde durch eine Folge einzeln geplanter WorkManager-Aufträge ersetzt. Nach jeder Sicherung wird anhand von Wochentag, Uhrzeit und aktueller Gerätezeitzone der nächste lokale Termin bestimmt.
+- [x] Die App empfängt `TIME_SET`, `TIMEZONE_CHANGED` und `BOOT_COMPLETED`, um den aktuell geplanten Termin neu zu berechnen. Der alte periodische Auftrag wird beim Appstart nach dem Update migriert.
+- [x] Veraltete Worker können durch einen persistierten Zufallstoken (`scheduleGeneration`) keinen zusätzlichen Folgeauftrag erzeugen. Der Token enthält keine Finanzdaten.
+- [x] Die Einstellungen zeigen den nächsten geplanten Startzeitpunkt, ohne die Android-Ausführung minutengenau zu versprechen.
+- [x] Lokal 14 konkrete Java-Zeitfalltests bestanden: Sommer-/Winterzeit, nicht existierende lokale 02:30 Uhr, Rückkehr zu 02:30 Uhr am Folgetag, Wochenintervalle und Europa/Berlin, New York und Tokio.
+- [x] Der vollständige Repository-Host-JVM-Test `bash tests/run_backup_schedule.sh` und aktualisierte Projektverträge sind im GitHub-Actions-Workflow eingebunden.
+- [ ] Für diesen Stand fehlen bestätigter neuer Gradle-/Emulator-Lauf sowie reale Android-Tests für WorkManager nach Zeit-/Zeitzonenänderungen, Energiesparmodus und Geräte-Neustart.
+- [ ] Eine Hintergrundausführung exakt zur Soll-Uhrzeit kann wegen Android-Doze/WorkManager nicht versprochen werden.
+
+Siehe offizielle Android-Dokumentation: https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work und https://developer.android.com/develop/background-work/background-tasks/broadcasts/broadcast-exceptions

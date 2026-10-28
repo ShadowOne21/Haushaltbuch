@@ -57,18 +57,30 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - **Verpflichtende Tests vor Freigabe:** Fingerabdruck/Face/PIN, fehlende Geräte-PIN, Abbruch, Rückkehr aus Hintergrund, Bildschirmaufnahme, Android 7–15+ sowie Dateien auswählen bei zwischenzeitlicher Sperre. Ein erfolgreicher Android-Build und echte Gerätetests wurden noch nicht bestätigt.
 
 ## Automatische verschlüsselte Offline-Backups (neu im Entwicklungsbranch)
-- `AutomaticBackup.java` und `AutoBackupWorker.java` verwenden Android WorkManager 2.11.2. Es wird ein **täglicher oder wöchentlicher** Sicherungsauftrag mit einer anfänglichen Verzögerung zur gewünschten Gerätezeit eingerichtet.
+- `AutomaticBackup.java`, `BackupSchedule.java` und `AutoBackupWorker.java` nutzen Android WorkManager 2.11.2 mit **einmaligen, verketteten Aufträgen**, deren nächste Ausführung nach jedem Backup-Versuch anhand der aktuellen lokalen Kalenderzeit berechnet wird. Damit bleibt das gewünschte Zeitfenster bei normalen Sommer-/Winterzeitwechseln erhalten (kein starres 24-Stunden-Intervall).
 - Einstellbar unter **Mehr → Automatische Sicherung einstellen**: Häufigkeit, Wochentag, Uhrzeit, Passwort (mindestens zwölf Zeichen), lokaler Zielordner. **Aus** beendet den Wiederholungsauftrag.
 - Die Android-Dateiauswahl fordert dauerhafte Schreibberechtigung für einen Ordner des **lokalen Android-Speicheranbieters** an. Cloud-Dokumentanbieter sind für die automatische Sicherung nicht erlaubt.
 - Das Passwort wird **nicht** dauerhaft gespeichert. Ein daraus per PBKDF2-HMAC-SHA256 abgeleiteter Schlüssel wird zusätzlich mit einem separaten AES-GCM-Key aus dem Android Keystore geschützt. Die selbst erzeugten `.hbk`-Dateien bleiben durch Eingabe des ursprünglichen Passworts wiederherstellbar.
 - Jeder Backup-Lauf liest die Finanzdaten direkt aus dem nativen verschlüsselten Speicher, erstellt ein passwortgeschütztes HBK1-Dokument und schreibt es über den Android-Speicheranbieter. Es ist kein WebView, Netzwerk oder KI-Server dafür erforderlich.
 - Statusanzeige: gewünschte Planung, letzte erfolgreiche Sicherung und Fehlermeldung ohne sensible Finanzdaten.
-- **Kein punktgenauer Zeitpunkt:** WorkManager wird durch Android optimiert; 21:30 Uhr ist ein gewünschter Start und kann verspätet sein. Nach Zeitzonen-/Sommerzeitwechsel kann ein periodischer Auftrag außerdem von der lokalen Uhrzeit abweichen. Genaues Rescheduling und Aufbewahrungsregeln sind noch offen.
+- **Sommerzeit und Zeitzonen:** `BackupClockReceiver.java` nimmt System-Broadcasts für Uhrzeit-/Zeitzonenänderungen und Neustarts entgegen, berechnet die nächste lokale Sollzeit neu und ersetzt veraltete Aufgaben. Bei normalen Kalenderwechseln berechnet jeder Worker den nächsten Tag/Wochentag von Grund auf. Bei einer **nicht existierenden Uhrzeit** während des Frühjahrswechsels (z. B. 02:30 Uhr) wird der Termin einmalig auf 03:30 Uhr verschoben; am folgenden Tag wird wieder 02:30 Uhr verwendet. Der alte periodische Hintergrundauftrag wird beim ersten Appstart nach dem Update migriert; das Passwort wird dazu nicht erneut benötigt.
+- **Statusanzeige:** Unter `Mehr → Automatische Sicherung einstellen` zeigt die App den **nächsten geplanten Start** zusätzlich zum letzten erfolgreichen Backup. Dieser Wert ist eine Planung, **keine zugesicherte Ausführungszeit**.
+- **Kein punktgenauer Zeitpunkt:** Android kann WorkManager-Aufträge wegen Energiesparen, ausgeschaltetem Gerät oder Betriebssystembegrenzungen später starten oder unterbrechen. Eine exakt minutengenaue Hintergrundsicherung kann nicht garantiert werden; bei Verzögerung wird der folgende Termin anhand der aktuellen Uhrzeit neu geplant.
 - **Automatische Aufbewahrungsgrenze:** Unter **Mehr → Automatische Sicherung einstellen** kann gewählt werden, ob höchstens **7, 14 oder 30** automatische Dateien der aktuellen Konfiguration erhalten bleiben (Standard: 14). Erst nach einem erfolgreichen Backup-Lauf und einer vollständigen Byte-für-Byte-Leseprüfung der neu geschriebenen Datei werden ältere Dateien geprüft und gegebenenfalls gelöscht.
 - **Sichere Löschgrenze:** Die App enumeriert keine Benutzerordner und löscht keine manuellen Backups. Sie merkt sich ausschließlich selbst erstellte Dokument-URIs der aktuellen Konfiguration und prüft unmittelbar vor dem Löschen lokalen Speicheranbieter, Dateiname und Dateityp. Umbenannte Dateien, manuell angelegte Dateien und automatische Sicherungen aus früheren Konfigurationen werden nicht gelöscht. Sind Dateizugriff oder Löschberechtigung entzogen, bleiben Dateien bestehen und die App zeigt einen Fehler im Status.
 - **Rest-Risiko:** Nach Neuinstallation, geänderter Konfiguration, Absturz zwischen Dateischreiben und Eintrag in die interne Liste oder fehlerhaften Löschvorgängen können zusätzliche Backup-Dateien zurückbleiben. Der Benutzer muss den Speicherverbrauch gelegentlich kontrollieren.
 - **Sicherheitstradeoff:** Damit Sicherungen bei geschlossener App möglich sind, ist der geschützte abgeleitete Schlüssel ohne erneute Biometrie abrufbar. Das schützt vor Klartext auf dem Datenträger, aber nicht vollständig vor einem kompromittierten/entsperrten Android-System.
-- **Noch nicht nachgewiesen für diesen neuen Aufbewahrungsstand:** erneuter Android-Gradle-Build, native SAF-Ordnerrechte samt Lösch- und Leseprüfung, Hintergrundplanung und Wiederherstellung auf einem realen Gerät. Der ältere Entwicklungsstand wurde bereits als Debug-APK gebaut, ein neues CI-Ergebnis steht aus. Das ist kein fertiger Sicherheitsnachweis.
+- **Noch nicht nachgewiesen für diesen Entwicklungsstand:** neuer Android-Gradle-Build, System-Broadcast-Neuplanung, native SAF-Ordnerrechte samt Lösch-/Leseprüfung, tatsächliche WorkManager-Hintergrundaustführung und Wiederherstellung auf einem realen Gerät. Für einen älteren Entwicklungsstand wurde bereits eine Debug-APK gebaut; der neue CI-Lauf muss separat bestätigt werden. Das ist kein fertiger Sicherheitsnachweis.
+
+## Kalenderzeit- und Sommerzeit-Tests
+
+Der neue Host-JDK-Test überprüft die tatsächliche produktive `BackupSchedule.java` ohne Android SDK (16 Assertions, darunter die Frühjahrs- und Herbstumstellung sowie Europe/Berlin, America/New_York und Asia/Tokyo):
+
+```bash
+bash tests/run_backup_schedule.sh
+```
+
+Eine lokal ausgeführte, inhaltlich entsprechende Java-Testreihe mit 14 Zeitpunkten war erfolgreich; CI muss für den vollständigen Repository-Test noch separat bestätigt werden.
 
 ## Entwicklerprüfungen der Sicherheitsfunktionen
 ```bash
