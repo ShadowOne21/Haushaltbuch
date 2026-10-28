@@ -195,6 +195,31 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn('name.startsWith("import-")',recovery)
         self.assertIn('bash tests/run_model_recovery.sh',ci)
 
+    def test_real_android_emulator_safety_checks_are_configured(self):
+        gradle=(ROOT/'app/build.gradle').read_text()
+        ci=(ROOT/'.github/workflows/android-ci.yml').read_text()
+        base=ROOT/'app/src/androidTest/java/com/shadow/haushaltsbuch'
+        crypto=(base/'SecureStorageInstrumentedTest.java').read_text()
+        lock=(base/'AppLockInstrumentedTest.java').read_text()
+        self.assertIn("testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'",gradle)
+        self.assertIn("androidTestImplementation 'androidx.test.ext:junit:1.3.0'",gradle)
+        self.assertIn("androidTestImplementation 'androidx.test:core:1.7.0'",gradle)
+        self.assertIn("reactivecircus/android-emulator-runner@v2",ci)
+        self.assertIn("api-level: 29",ci)
+        self.assertIn("needs: android",ci)
+        self.assertIn(":app:connectedDebugAndroidTest",ci)
+        self.assertIn("test -e /dev/kvm",ci)
+        self.assertIn("getNoBackupFilesDir()",crypto)
+        self.assertIn("new SecureStore(wrapped)",crypto)
+        self.assertIn("Corrupt storage must fail closed",crypto)
+        self.assertIn("PortableBackup.encrypt(",crypto)
+        self.assertIn("PortableBackup.decrypt(",crypto)
+        self.assertIn("ActivityScenario.launch(MainActivity.class)",lock)
+        self.assertIn("FLAG_SECURE",lock)
+        self.assertIn("containsWebView(appRoot)",lock)
+        self.assertIn("manager.isDeviceSecure()",lock)
+        self.assertIn("assumeFalse(",lock)
+
     def test_sensitive_file_ignore_patterns(self):
         ignored=(ROOT/'.gitignore').read_text()
         for ext in ('*.jks','*.keystore','*.db','*.apk','*.hbk','*.litertlm','*.gguf'):
