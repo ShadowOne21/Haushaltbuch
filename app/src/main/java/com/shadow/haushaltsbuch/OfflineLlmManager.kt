@@ -50,12 +50,20 @@ class OfflineLlmManager(private val context: Context) {
                 } ?: throw IllegalArgumentException("name")
                 if (!name.lowercase().endsWith(".litertlm"))
                     throw IllegalArgumentException("extension")
+                val expectedSize = context.contentResolver.query(uri,
+                    arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else -1L
+                } ?: -1L
+                if (expectedSize > MAX_BYTES) throw IllegalArgumentException("too_large")
                 if (!folder.exists() && !folder.mkdirs()) throw IllegalStateException("directory")
-                if (StatFs(folder.absolutePath).availableBytes < MIN_BYTES * 2)
+                val freeBytes = StatFs(folder.absolutePath).availableBytes
+                if (freeBytes < MIN_BYTES + KEEP_FREE_BYTES ||
+                    (expectedSize > 0 && freeBytes < expectedSize + KEEP_FREE_BYTES))
                     throw IllegalStateException("space")
                 val staging = File(folder, "import-" + System.nanoTime() + ".part")
                 partial = staging
                 var count = 0L
+                var nextSpaceCheck = SPACE_CHECK_INTERVAL
                 val hash = MessageDigest.getInstance("SHA-256")
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(staging).use { output ->
@@ -66,6 +74,13 @@ class OfflineLlmManager(private val context: Context) {
                             if (n <= 0) continue
                             count += n.toLong()
                             if (count > MAX_BYTES) throw IllegalArgumentException("too_large")
+                            // A provider may omit or misreport its file size.
+                            // Re-check free storage during copy to protect other app data.
+                            if (count >= nextSpaceCheck) {
+                                if (StatFs(folder.absolutePath).availableBytes < KEEP_FREE_BYTES)
+                                    throw IllegalStateException("low_storage")
+                                nextSpaceCheck = count + SPACE_CHECK_INTERVAL
+                            }
                             hash.update(buffer, 0, n)
                             output.write(buffer, 0, n)
                         }
@@ -152,6 +167,8 @@ class OfflineLlmManager(private val context: Context) {
     companion object {
         private const val MIN_BYTES = 32L * 1024L * 1024L
         private const val MAX_BYTES = 6L * 1024L * 1024L * 1024L
+        private const val KEEP_FREE_BYTES = 128L * 1024L * 1024L
+        private const val SPACE_CHECK_INTERVAL = 8L * 1024L * 1024L
         private const val SYSTEM_INSTRUCTION =
             "Du bist ein lokaler deutscher Finanz-Erklaerassistent. " +
             "Du bekommst ausschliesslich verifizierte Zusammenfassungen. " +
