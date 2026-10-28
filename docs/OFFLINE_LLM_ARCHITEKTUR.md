@@ -17,7 +17,8 @@ Stand: 28.10.2026, Entwicklungsbranch `develop/v0.1`. Noch kein Release.
 2. In Haushaltsbuch: **Finanzassistent → Lokales KI-Modell → Auswählen**.
 3. Android-Dokumentauswahl aus lokalen Downloads/Gerätespeicher. Keine Internetberechtigung, kein automatischer Download.
 4. Datei wird in den privaten Speicher der App kopiert, SHA-256 ermittelt und Größe geprüft (derzeit 32 MiB bis 6 GiB). Die Hashsumme zeigt nur die Identität der **importierten Bytes**, nicht automatisch die Echtheit des Modells.
-5. Das alte importierte Modell wird beim erfolgreichen Ersatz entfernt; Finanzdaten/Backups bleiben unberührt.
+5. Das vorherige KI-Modell bleibt bis zum erfolgreichen Modellwechsel samt gespeicherter Metadaten als Rückfallkopie erhalten. Bei einem unterbrochenen Wechsel wird es wiederhergestellt, wenn die neue Modelldatei fehlt oder unvollständig ist. Nach einer möglicherweise bereits abgeschlossenen Umschaltung werden zweifelhafte Prüfsummen-Metadaten verworfen. Die App kennzeichnet eine Wiederherstellung.
+   Die Bereinigung entfernt nur die explizit benannten Modelldateien und temporäre `import-*.part`-Dateien im privaten Modellverzeichnis; Finanzdaten/Backups bleiben unberührt.
 6. Bei fehlendem oder nicht kompatiblem Modell greift die App auf den regelbasierten Chat zurück.
 
 ## Generierung und Schutzgrenzen

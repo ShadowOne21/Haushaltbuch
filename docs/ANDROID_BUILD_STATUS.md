@@ -39,6 +39,14 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - Die temporären 256-Bit-PBKDF2-Schlüssel werden nun auch bei falsch eingegebenen Passwörtern oder beschädigten Sicherungsdateien in einem `finally`-Block überschrieben.
 - Einschränkung: Die JVM-Simulation ersetzt nicht Android Keystore, Dokumentanbieter, Dateiberechtigungen, Gerätewechsel oder den vollständigen Android-Build.
 
+## Absicherung unterbrochener KI-Modellimporte (28.10.2026)
+- `ModelFileRecovery.java` ist Android-unabhängig und kann mit JDK 17 auf dem Entwicklungsrechner geprüft werden.
+- Die App stellt ein altes lokales Modell nach einem Absturz zwischen Umbenennen und Ersetzen wieder her. Eine unvollständige neue Modelldatei wird zugunsten des alten Modells verworfen.
+- Die Modelldatei-Prüfsummenmetadaten werden nur nach erfolgreichem Import gespeichert. Misslingt ihre Speicherung, wird der Austausch möglichst zurückgerollt.
+- Beim nächsten Start werden übrig gebliebene temporäre `import-*.part`-Dateien entfernt. Ein etwaiger automatischer Rückfall wird im KI-Modellstatus angezeigt.
+- Lokaler Host-JDK-Durchlauf einer entsprechenden Implementierung mit **16 Testszenarien erfolgreich**; die vollständige GitHub-Testdatei `tests/jvm/ModelFileRecoveryTest.java` ist zusätzlich in den `static`-Job eingebunden.
+- Ein erfolgreicher Android-Gradle-Build und echte Android-Modellimporte sind nach wie vor **nicht bestätigt**.
+
 ## Noch NICHT bestätigt
 - [ ] Android-APK mit tatsächlicher SDK-/Gradle-Kompilierung gebaut.
 - [ ] GitHub-Actions-Job mit grünem Resultat nachgewiesen.

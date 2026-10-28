@@ -18,6 +18,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - Passwortverschlüsselte **manuelle** Backups (HBK1: AES-256-GCM, PBKDF2-HMAC-SHA256 mit 310.000 Iterationen, zufälliger Salt/Nonce)
 - Offline-Dateiauswahl für das verschlüsselte Backup und dessen Wiederherstellung
 - Migration bisheriger unverschlüsselter WebView-Daten beim ersten erfolgreichen Start (Original erst danach logisch entfernt)
+- Unterbrochene lokale KI-Modellimporte werden beim App-Neustart erkannt; das vorherige Modell wird gegebenenfalls wiederhergestellt und temporäre Dateien entfernt
 
 **Noch nicht bereitgestellt:** eine geprüfte generative KI mit Modellgewichten und eine native Room-Datenbank. **LiteRT-LM ist jetzt als lokale CPU-Laufzeit mit manuellem Modellimport im Quellcode eingebunden**, aber es ist kein Sprachmodell enthalten, und Android-Build sowie Gerätetests stehen aus. Automatische Backups und App-Sperre sind ebenfalls im Code enthalten, aber noch nicht auf Android bestätigt.
 
