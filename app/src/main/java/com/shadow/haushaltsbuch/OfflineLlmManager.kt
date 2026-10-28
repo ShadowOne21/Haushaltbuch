@@ -28,6 +28,19 @@ class OfflineLlmManager(private val context: Context) {
     private val folder = File(context.filesDir, "local-model")
     private val model = File(folder, "active.litertlm")
 
+    init {
+        // Model replacement may be interrupted by app process termination.
+        // Restore previous content before the model status is exposed to the UI.
+        try {
+            val recovered = ModelFileRecovery.recover(folder, MIN_BYTES)
+            if (recovered.switchedModelMayHaveStaleMetadata) {
+                prefs.edit().remove("sha256").remove("bytes").apply()
+            }
+        } catch (_: Exception) {
+            // Status stays unavailable when recovery cannot complete.
+        }
+    }
+
     fun status(): String {
         val valid = model.isFile && model.length() >= MIN_BYTES
         return JSONObject().apply {
@@ -97,9 +110,14 @@ class OfflineLlmManager(private val context: Context) {
                     if (existed) previous.renameTo(model)
                     throw IllegalStateException("rename")
                 }
+                // Commit metadata before dropping the rollback copy. On failure,
+                // try to bring back the previous model and report an error.
+                if (!prefs.edit().putString("sha256", sha).putLong("bytes", count).commit()) {
+                    if (existed && model.delete()) previous.renameTo(model)
+                    throw IllegalStateException("metadata")
+                }
                 partial = null
                 previous.delete()
-                prefs.edit().putString("sha256", sha).putLong("bytes", count).apply()
                 callback.onResult(true, status())
             } catch (_: Exception) {
                 callback.onResult(false, "Modellimport fehlgeschlagen. Nur lokale .litertlm-Dateien mit genügend freiem Speicher sind erlaubt.")
@@ -156,7 +174,7 @@ class OfflineLlmManager(private val context: Context) {
 
     fun removeModel(callback: Callback) {
         executor.execute {
-            val ok = !model.exists() || model.delete()
+            val ok = ModelFileRecovery.removeAll(folder)
             if (ok) prefs.edit().clear().apply()
             callback.onResult(ok, if (ok) "Lokales Modell entfernt." else "Modell konnte nicht entfernt werden.")
         }
