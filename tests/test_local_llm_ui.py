@@ -123,9 +123,16 @@ class LocalLlmUiTests(unittest.TestCase):
                 self.assertEqual(page.evaluate('window.__removeCalls'),0)
                 page.locator('#modelRemoveConfirm').click()
                 self.assertEqual(page.evaluate('window.__removeCalls'),1)
-                page.locator('#aiInput').fill('Wie ist meine IBAN DE89 3704 0044 0532 0130 00?')
-                page.locator('#aiForm button').click()
-                self.assertEqual(page.evaluate('window.__asked'),[])
+                # A previous bug removed ALL spaces before testing for word
+                # boundaries: a preceding word swallowed the IBAN prefix.
+                for question in (
+                    'Wie ist meine IBAN DE89 3704 0044 0532 0130 00?',
+                    'Prüfe IBAN DE89370400440532013000',
+                    'Prüfe IBAN DE89-3704-0044-0532-0130-00'
+                ):
+                    page.locator('#aiInput').fill(question)
+                    page.locator('#aiForm button').click()
+                    self.assertEqual(page.evaluate('window.__asked'),[])
                 self.assertIn('Sensible Konto-',page.locator('#aiMessages').inner_text())
             finally:
                 browser.close()
