@@ -20,4 +20,19 @@ public final class BackupBridge {
     @JavascriptInterface public void openEncrypted() {
         host.runOnUiThread(() -> host.chooseBackupSource());
     }
+    @JavascriptInterface public String automaticStatus() {
+        return AutomaticBackup.status(host);
+    }
+
+    @JavascriptInterface public void chooseAutomaticFolder(String frequency, int weekday,
+                                                           int hour, int minute, String password) {
+        host.runOnUiThread(() -> host.beginAutomaticSetup(
+                frequency, weekday, hour, minute, password));
+    }
+
+    @JavascriptInterface public String disableAutomatic() {
+        try { AutomaticBackup.disable(host); return "OK"; }
+        catch (Exception e) { return "ERR:disable"; }
+    }
+
 }

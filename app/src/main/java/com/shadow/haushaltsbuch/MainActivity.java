@@ -18,10 +18,13 @@ import java.nio.charset.StandardCharsets;
 
 /** Offline WebView shell. Only bundled assets are loaded; ciphertext is shared via SAF. */
 public class MainActivity extends Activity {
-    private static final int SAVE_BACKUP = 2101, OPEN_BACKUP = 2102;
+    private static final int SAVE_BACKUP = 2101, OPEN_BACKUP = 2102, AUTO_FOLDER = 2103;
     private static final int MAX_BACKUP_BYTES = 12 * 1024 * 1024;
     private WebView view;
     private String pendingEncryptedBackup;
+    // Only in RAM while the Android folder picker is open. Never write passwords to disk.
+    private String pendingAutoPassword, pendingAutoFrequency;
+    private int pendingAutoWeekday, pendingAutoHour, pendingAutoMinute;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,6 +77,33 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, OPEN_BACKUP);
     }
 
+    public void beginAutomaticSetup(String frequency, int weekday, int hour, int minute,
+                                    String password) {
+        if (password == null || password.length() < 12 || password.length() > 200
+                || (!"daily".equals(frequency) && !"weekly".equals(frequency))
+                || weekday < 1 || weekday > 7 || hour < 0 || hour > 23
+                || minute < 0 || minute > 59) {
+            tellWeb("Bitte Backup-Passwort und Zeit prüfen");
+            return;
+        }
+        pendingAutoPassword = password;
+        pendingAutoFrequency = frequency;
+        pendingAutoWeekday = weekday;
+        pendingAutoHour = hour;
+        pendingAutoMinute = minute;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+        startActivityForResult(intent, AUTO_FOLDER);
+    }
+
+    private void notifyAutomaticStatus() {
+        if (view != null) view.evaluateJavascript(
+                "if(typeof renderAutomaticBackupStatus==='function')renderAutomaticBackupStatus()", null);
+    }
+
     private void tellWeb(String message) {
         if (view != null) view.evaluateJavascript("toast(" + JSONObject.quote(message) + ")", null);
     }
@@ -96,6 +126,38 @@ public class MainActivity extends Activity {
                 out.flush();
                 tellWeb("Verschlüsselte Sicherung gespeichert");
             } catch (Exception e) { tellWeb("Sicherung konnte nicht gespeichert werden"); }
+        } else if (requestCode == AUTO_FOLDER) {
+            final String pwd = pendingAutoPassword;
+            final String freq = pendingAutoFrequency;
+            final int day = pendingAutoWeekday, hour = pendingAutoHour, minute = pendingAutoMinute;
+            pendingAutoPassword = null;
+            pendingAutoFrequency = null;
+            if (resultCode != RESULT_OK || intent == null || pwd == null) return;
+            final Uri folder = intent.getData();
+            if (!AutomaticBackup.isLocalTree(folder)) {
+                tellWeb("Bitte einen lokalen Ordner im Android-Gerätespeicher wählen");
+                return;
+            }
+            try {
+                int flags = intent.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                if ((flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == 0)
+                    throw new SecurityException("No write grant");
+                getContentResolver().takePersistableUriPermission(folder, flags);
+            } catch (Exception e) {
+                tellWeb("Dauerhafter Ordnerzugriff konnte nicht eingerichtet werden");
+                return;
+            }
+            new Thread(() -> {
+                final String result = AutomaticBackup.configure(
+                        getApplicationContext(), folder, freq, day, hour, minute, pwd);
+                runOnUiThread(() -> {
+                    tellWeb("OK".equals(result)
+                            ? "Automatische Sicherung eingerichtet (Uhrzeit ungefähr)"
+                            : "Automatische Sicherung konnte nicht aktiviert werden");
+                    notifyAutomaticStatus();
+                });
+            }, "Haushaltsbuch-Backup-Setup").start();
         } else if (requestCode == OPEN_BACKUP && resultCode == RESULT_OK && intent != null) {
             try (InputStream in = getContentResolver().openInputStream(intent.getData())) {
                 if (in == null) throw new IllegalStateException("no input");

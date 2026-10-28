@@ -87,7 +87,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <section id="pg-more" class="page">
  <h2 style="font-size:19px;margin:3px 0 14px">Kategorien & Sicherung</h2>
  <div class="panel"><h2>Kategorien</h2><div id="categoryCatalog"></div></div>
- <div class="panel"><h2>Datensicherung</h2><p class="sub">Verschlüsselte Sicherungen enthalten auch Kontodaten. Bewahre dein Sicherungspasswort außerhalb der App auf. Ohne Passwort ist eine Wiederherstellung nicht möglich.</p><div class="stack"><button class="btn secondary full" onclick="openEncryptedBackup()">Verschlüsselte Sicherung erstellen</button><button class="btn secondary full" onclick="openEncryptedImport()">Verschlüsselte Sicherung wiederherstellen</button><button class="btn ghost full" onclick="openImport()">Altes JSON-Backup importieren (unverschlüsselt)</button><button class="btn secondary full" onclick="exportCSV()">CSV exportieren (unverschlüsselt)</button></div><p class="sub">Automatische Hintergrundsicherungen sind noch nicht implementiert. Ein CSV-Export ist nicht verschlüsselt.</p></div>
+ <div class="panel"><h2>Datensicherung</h2><p class="sub">Verschlüsselte Sicherungen enthalten auch Kontodaten. Bewahre dein Sicherungspasswort außerhalb der App auf. Ohne Passwort ist eine Wiederherstellung nicht möglich.</p><div class="stack"><button class="btn secondary full" onclick="openEncryptedBackup()">Verschlüsselte Sicherung erstellen</button><button class="btn secondary full" onclick="openEncryptedImport()">Verschlüsselte Sicherung wiederherstellen</button><button class="btn secondary full" onclick="openAutomaticBackup()">Automatische Sicherung einstellen</button><div id="autoBackupStatus" class="sub" aria-live="polite">Noch nicht eingerichtet</div><button class="btn ghost full" onclick="openImport()">Altes JSON-Backup importieren (unverschlüsselt)</button><button class="btn secondary full" onclick="exportCSV()">CSV exportieren (unverschlüsselt)</button></div><p class="sub">Automatische Sicherungen werden von Android ausgeführt und können später als zur gewählten Uhrzeit erfolgen. Wähle ausschließlich einen lokalen Geräteordner. CSV-Dateien sind unverschlüsselt.</p></div>
  <div class="panel"><h2>Über diese App</h2><p class="sub">Offline-Haushaltsbuch, unbegrenzte Jahresauswahl, jährliche Fixbeträge, manuelle Bankkonten und Umbuchungen. Keine automatische Bankverbindung, keine Internetberechtigung. Lokaler Finanzassistent mit regelbasierter Spracherkennung; ein großes Offline-Sprachmodell ist noch nicht enthalten.</p></div>
 </section>
 </main>
@@ -294,7 +294,7 @@ function renderAccounts(){let total=data.accounts.reduce((s,a)=>s+accountBalance
  $('accountList').innerHTML=data.accounts.length?data.accounts.map(a=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(a.name)}</div><div class="minor">${a.kind==='bank'?esc(a.bankName||'Bankkonto')+(a.iban?' · IBAN •••• '+esc(a.iban.slice(-4)):''):'Bargeld'} </div></div><span class="amount">${euro(accountBalance(a.id))}</span><button class="mini-menu" aria-label="Konto bearbeiten oder löschen" onclick="openAccount('${esc(a.id)}')">⋮</button></div>`).join(''):'<div class="empty">Füge dein Girokonto oder deine Geldtasche hinzu.</div>';
  const list=data.entries.filter(e=>e.type==='transfer').slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
  $('transferList').innerHTML=list.length?list.map(e=>`<div class="item"><div style="flex:1"><div class="main">${esc(accountName(e.fromAccountId))} → ${esc(accountName(e.toAccountId))}</div><div class="minor">${esc(e.date)}</div></div><span class="amount">${euro(e.amount)}</span><button class="mini-menu" aria-label="Umbuchung bearbeiten" onclick="editTransaction('${esc(e.id)}')">⋮</button></div>`).join(''):'<div class="empty">Noch keine Umbuchungen.</div>';}
-function renderMore(){$('categoryCatalog').innerHTML=`<div class="row"><strong>Ausgaben</strong><span class="pill">${Object.keys(SUBS).length} Kategorien</span></div><div class="tags" style="margin-top:10px">${Object.keys(SUBS).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div><div class="row" style="margin-top:16px"><strong>Einnahmen</strong><span class="pill">${Object.keys(INC).length} Kategorien</span></div><div class="tags" style="margin-top:10px">${Object.keys(INC).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div>`}
+function renderMore(){$('categoryCatalog').innerHTML=`<div class="row"><strong>Ausgaben</strong><span class="pill">${Object.keys(SUBS).length} Kategorien</span></div><div class="tags" style="margin-top:10px">${Object.keys(SUBS).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div><div class="row" style="margin-top:16px"><strong>Einnahmen</strong><span class="pill">${Object.keys(INC).length} Kategorien</span></div><div class="tags" style="margin-top:10px">${Object.keys(INC).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div>`;renderAutomaticBackupStatus()}
 function render(){if(page==='overview')renderOverview();if(page==='month')renderMonth();if(page==='fixed')renderFixed();if(page==='accounts')renderAccounts();if(page==='more')renderMore();if(page==='ai')renderAI();}
 function navigate(p){page=p;if(p==='add')updateAccountOptions();document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id==='pg-'+p));document.querySelectorAll('#nav button').forEach(el=>el.classList.toggle('selected',el.dataset.page===p));scrollTo(0,0);render()}
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
@@ -357,6 +357,67 @@ function openEncryptedBackup(){
  });
 }
 function openBackup(){openEncryptedBackup()}
+function formatAutoStatus(status){
+ if(!status||!status.enabled)return 'Automatische Sicherung: ausgeschaltet';
+ const days={1:'Sonntag',2:'Montag',3:'Dienstag',4:'Mittwoch',5:'Donnerstag',6:'Freitag',7:'Samstag'};
+ const time=String(status.hour).padStart(2,'0')+':'+String(status.minute).padStart(2,'0');
+ let result=(status.frequency==='weekly'?'Wöchentlich ('+(days[status.weekday]||'Sonntag')+')':'Täglich')+' · ungefähr '+time+' Uhr';
+ if(status.lastSuccess)result+='\nLetzte Sicherung: '+new Date(status.lastSuccess).toLocaleString('de-DE');
+ if(status.lastError)result+='\nLetzter Fehler: '+String(status.lastError);
+ return result;
+}
+function getAutomaticBackupStatus(){
+ try{if(!window.HaushaltsBackup || !window.HaushaltsBackup.automaticStatus)return null;
+  return JSON.parse(window.HaushaltsBackup.automaticStatus())}catch(_){return null}
+}
+function renderAutomaticBackupStatus(){
+ const target=$('autoBackupStatus');if(!target)return;
+ const status=getAutomaticBackupStatus();
+ target.textContent=status?formatAutoStatus(status):'Automatische Sicherung in dieser Android-Version nicht verfügbar';
+}
+function openAutomaticBackup(){
+ if(!window.HaushaltsBackup||!window.HaushaltsBackup.chooseAutomaticFolder){
+  toast('Automatische Sicherung nur in der Android-App verfügbar');return;
+ }
+ const state=getAutomaticBackupStatus()||{};
+ const freq=state.enabled?state.frequency:'off';
+ const time=String(state.hour??20).padStart(2,'0')+':'+String(state.minute??0).padStart(2,'0');
+ const days=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+ modal('<h2>Automatische Sicherung</h2><p class="sub">Verschlüsselt und ausschließlich in einem ausgewählten lokalen Ordner. Android kann die Sicherung aus Energiespargründen später starten.</p>'
+ +'<div class="stack"><div class="field"><label for="autoFrequency">Häufigkeit</label><select id="autoFrequency"><option value="off">Aus</option><option value="daily">Täglich</option><option value="weekly">Wöchentlich</option></select></div>'
+ +'<div id="autoEnableFields" class="stack"><div class="field" id="autoWeekdayBox"><label for="autoWeekday">Wochentag</label><select id="autoWeekday">'
+ +days.map((d,i)=>'<option value="'+(i+1)+'">'+d+'</option>').join('')+'</select></div>'
+ +'<div class="field"><label for="autoTime">Gewünschte Uhrzeit</label><input id="autoTime" type="time" value="'+time+'" required></div>'
+ +'<div class="field"><label for="autoPassword">Wiederherstellungspasswort (mind. 12 Zeichen)</label><input id="autoPassword" type="password" minlength="12" maxlength="200" autocomplete="new-password"></div>'
+ +'<div class="field"><label for="autoPasswordRepeat">Passwort wiederholen</label><input id="autoPasswordRepeat" type="password" minlength="12" maxlength="200" autocomplete="new-password"></div>'
+ +'<p class="sub">Das Passwort selbst wird nicht gespeichert. Die App schützt einen abgeleiteten Sicherungsschlüssel mit Android Keystore für automatische Backups. Merke dir das Passwort für eine Wiederherstellung auf anderen Geräten.</p></div>'
+ +'<button type="button" class="btn" id="autoSave">Einstellungen übernehmen</button>'
+ +'<button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button></div>');
+ $('autoFrequency').value=freq;
+ $('autoWeekday').value=String(state.weekday||1);
+ function updateVisibility(){
+   const on=$('autoFrequency').value!=='off';
+   $('autoEnableFields').style.display=on?'grid':'none';
+   $('autoWeekdayBox').style.display=$('autoFrequency').value==='weekly'?'block':'none';
+ }
+ $('autoFrequency').addEventListener('change',updateVisibility);updateVisibility();
+ $('autoSave').addEventListener('click',()=>{
+   if($('autoFrequency').value==='off'){
+     const result=window.HaushaltsBackup.disableAutomatic();
+     if(result!=='OK'){toast('Deaktivierung fehlgeschlagen');return}
+     closeModal();renderAutomaticBackupStatus();toast('Automatische Sicherung ausgeschaltet');return;
+   }
+   const pwd=$('autoPassword').value;
+   if(pwd.length<12||pwd!==$('autoPasswordRepeat').value){toast('Passwörter prüfen (mindestens 12 Zeichen)');return}
+   const time=$('autoTime').value,match=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
+   if(!match){toast('Uhrzeit prüfen');return}
+   const f=$('autoFrequency').value,day=Number($('autoWeekday').value);
+   window.HaushaltsBackup.chooseAutomaticFolder(f,day,Number(match[1]),Number(match[2]),pwd);
+   $('autoPassword').value='';$('autoPasswordRepeat').value='';
+   closeModal();
+ });
+}
+
 function openEncryptedImport(){
  if(!window.HaushaltsBackup){toast('Verschlüsselte Backups nur in der Android-App verfügbar');return}
  modal('<h2>Verschlüsseltes Backup wiederherstellen</h2><p class="sub">Die aktuellen Daten werden nach Bestätigung ersetzt. Stelle sicher, dass du sie vorher gesichert hast.</p><div class="stack"><button id="chooseBackupFile" class="btn secondary" type="button">Backup-Datei auswählen</button><div class="field"><label for="encryptedImportText">Verschlüsselter Text (HBK1)</label><textarea id="encryptedImportText" rows="7" placeholder="HBK1:..."></textarea></div><div class="field"><label for="encryptedImportPassword">Backup-Passwort</label><input id="encryptedImportPassword" type="password" maxlength="200" autocomplete="off"></div><button id="decryptBackup" class="btn" type="button">Entschlüsseln und prüfen</button></div><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button></div>');
