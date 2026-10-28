@@ -17,7 +17,7 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 - Offline-Dateiauswahl für das verschlüsselte Backup und dessen Wiederherstellung
 - Migration bisheriger unverschlüsselter WebView-Daten beim ersten erfolgreichen Start (Original erst danach logisch entfernt)
 
-**Noch nicht implementiert:** generatives lokales Sprachmodell, biometrische App-Sperre, automatische tägliche/wöchentliche verschlüsselte Hintergrund-Backups und eine native Room-Datenbank.
+**Noch nicht implementiert:** generatives lokales Sprachmodell, biometrische App-Sperre und eine native Room-Datenbank. **Automatische tägliche/wöchentliche Backups sind nun im Code enthalten, aber Android-Build und Gerätetest sind weiterhin ausstehend.**
 
 **Sicherheitsstatus:** Die neue verschlüsselte Datenspeicherung und Backup-Funktion wurden in den Quellcode integriert, sind aber **noch nicht auf realen Android-Geräten und nicht durch einen bestätigten SDK-Build geprüft**. Deshalb weiterhin **kein Einsatz für sensible Onlinebanking-Zugangsdaten**. Der Browser-Testmodus kann weiterhin `localStorage` für Testdaten nutzen; die native APK benötigt den Keystore-Bridge. Die App fordert keine `INTERNET`-Berechtigung an.
 
@@ -31,6 +31,18 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 - **Achtung:** Der weiterhin verfügbare CSV-Export und Import alter JSON-Sicherungen sind **unverschlüsselt**. Nicht öffentlich teilen oder unsicher speichern.
 - Beim ersten Update wird altes `localStorage` nach erfolgreicher Verschlüsselung aus dem logischen Speicher entfernt. Verbleibende physische Fragmente älterer WebView-Dateien können nicht garantiert sicher gelöscht werden.
 - Eine App-Sperre und Sicherheitsprüfung gegen manipulierte/kompromittierte Geräte stehen noch aus.
+
+## Automatische verschlüsselte Offline-Backups (neu im Entwicklungsbranch)
+- `AutomaticBackup.java` und `AutoBackupWorker.java` verwenden Android WorkManager 2.11.2. Es wird ein **täglicher oder wöchentlicher** Sicherungsauftrag mit einer anfänglichen Verzögerung zur gewünschten Gerätezeit eingerichtet.
+- Einstellbar unter **Mehr → Automatische Sicherung einstellen**: Häufigkeit, Wochentag, Uhrzeit, Passwort (mindestens zwölf Zeichen), lokaler Zielordner. **Aus** beendet den Wiederholungsauftrag.
+- Die Android-Dateiauswahl fordert dauerhafte Schreibberechtigung für einen Ordner des **lokalen Android-Speicheranbieters** an. Cloud-Dokumentanbieter sind für die automatische Sicherung nicht erlaubt.
+- Das Passwort wird **nicht** dauerhaft gespeichert. Ein daraus per PBKDF2-HMAC-SHA256 abgeleiteter Schlüssel wird zusätzlich mit einem separaten AES-GCM-Key aus dem Android Keystore geschützt. Die selbst erzeugten `.hbk`-Dateien bleiben durch Eingabe des ursprünglichen Passworts wiederherstellbar.
+- Jeder Backup-Lauf liest die Finanzdaten direkt aus dem nativen verschlüsselten Speicher, erstellt ein passwortgeschütztes HBK1-Dokument und schreibt es über den Android-Speicheranbieter. Es ist kein WebView, Netzwerk oder KI-Server dafür erforderlich.
+- Statusanzeige: gewünschte Planung, letzte erfolgreiche Sicherung und Fehlermeldung ohne sensible Finanzdaten.
+- **Kein punktgenauer Zeitpunkt:** WorkManager wird durch Android optimiert; 21:30 Uhr ist ein gewünschter Start und kann verspätet sein. Nach Zeitzonen-/Sommerzeitwechsel kann ein periodischer Auftrag außerdem von der lokalen Uhrzeit abweichen. Genaues Rescheduling und Aufbewahrungsregeln sind noch offen.
+- **Keine automatische Löschung alter Sicherungen** in dieser Entwicklungsstufe. Nutzer müssen den freien Speicherplatz im lokalen Ordner beobachten.
+- **Sicherheitstradeoff:** Damit Sicherungen bei geschlossener App möglich sind, ist der geschützte abgeleitete Schlüssel ohne erneute Biometrie abrufbar. Das schützt vor Klartext auf dem Datenträger, aber nicht vollständig vor einem kompromittierten/entsperrten Android-System.
+- **Noch nicht nachgewiesen:** Gradle-Build, native Keystore-Kryptografie, SAF-Ordnerrechte, Hintergrundplanung und Wiederherstellung auf einem realen Gerät. Das ist kein fertiger Sicherheitsnachweis.
 
 ## Entwicklerprüfungen der Sicherheitsfunktionen
 ```bash
