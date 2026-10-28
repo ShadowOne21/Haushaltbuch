@@ -158,10 +158,9 @@ public class MainActivity extends FragmentActivity {
         // optional, explicitly unverified qualitative comments in offline mode.
         localModel.generate(question, verifiedFacts, (success, response) ->
             runOnUiThread(() -> {
-                if (appLock == null || !appLock.isUnlocked() || view == null) return;
-                view.evaluateJavascript("onLocalModelAnswer("
+                runJavascriptWhenUnlocked("onLocalModelAnswer("
                         + (success ? "true" : "false") + ","
-                        + JSONObject.quote(response) + ")", null);
+                        + JSONObject.quote(response) + ")");
             })
         );
     }
@@ -170,10 +169,9 @@ public class MainActivity extends FragmentActivity {
         if (appLock == null || !appLock.isUnlocked() || localModel == null) return;
         localModel.removeModel((success, message) ->
             runOnUiThread(() -> {
-                if (appLock == null || !appLock.isUnlocked() || view == null) return;
-                view.evaluateJavascript("onLocalModelStatus("
+                runJavascriptWhenUnlocked("onLocalModelStatus("
                         + (success ? "true" : "false") + ","
-                        + JSONObject.quote(message) + ")", null);
+                        + JSONObject.quote(message) + ")");
             })
         );
     }
