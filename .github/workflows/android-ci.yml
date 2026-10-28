@@ -32,6 +32,8 @@ jobs:
       - name: JavaScript syntax
         run: |
           node --check app/src/main/assets/assistant.js
+          node --check app/src/main/assets/finance-facts.js
+          node tests/test_finance_facts.cjs
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path

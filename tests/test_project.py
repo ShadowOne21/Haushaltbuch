@@ -33,6 +33,8 @@ class ProjectContractTests(unittest.TestCase):
                 self.assertTrue((ROOT/path).is_file(), path)
         html=(ROOT/'app/src/main/assets/index.html').read_text()
         self.assertIn('<script src="assistant.js"></script>',html)
+        self.assertIn('<script src="finance-facts.js"></script>',html)
+        self.assertIn('storageBlocked',html)
         self.assertIn('de.haushaltsbuch.v1',html)
         self.assertNotIn('<script src="https://', html)
 

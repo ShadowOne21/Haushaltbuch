@@ -11,6 +11,8 @@ def load_app(page):
     html=(ASSETS/'index.html').read_text(encoding='utf-8')
     html=html.replace('<script src="assistant.js"></script>',
         '<script>'+(ASSETS/'assistant.js').read_text(encoding='utf-8')+'</script>')
+    html=html.replace('<script src="finance-facts.js"></script>',
+        '<script>'+(ASSETS/'finance-facts.js').read_text()+'</script>')
     logo=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode('ascii')
     html=html.replace('src="app_icon.png"', 'src="data:image/png;base64,'+logo+'"')
     page.set_content(html, wait_until='load')

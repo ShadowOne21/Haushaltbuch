@@ -12,6 +12,8 @@ class FinanceRegressionTests(unittest.TestCase):
         html=(ASSETS/'index.html').read_text()
         html=html.replace('<script src="assistant.js"></script>',
             '<script>'+(ASSETS/'assistant.js').read_text()+'</script>')
+        html=html.replace('<script src="finance-facts.js"></script>',
+            '<script>'+(ASSETS/'finance-facts.js').read_text()+'</script>')
         logo=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode('ascii')
         html=html.replace('src="app_icon.png"', 'src="data:image/png;base64,'+logo+'"')
         fixture={
