@@ -90,6 +90,14 @@ gradle :app:assembleDebug
 Die APK liegt danach unter `app/build/outputs/apk/debug/`.
 Ein Debug-Build ist nicht für den Play Store freigegeben.
 
+Auch die portable Backup-Verschlüsselung wird ohne Android SDK durch einen JVM-Test geprüft. Er kompiliert den tatsächlich verwendeten `PortableBackup.java` mit ausschließlich zwei minimalen Android-Test-Stubs:
+
+```bash
+bash tests/run_portable_backup_crypto.sh
+```
+
+Die Tests prüfen manuelle und zeitgesteuerte HBK1-Sicherungen, AES-GCM-Manipulationsschutz, falsche Passwörter, zufällige Nonces und den PBKDF2-Schlüsselvergleich zwischen simulierten Android-7- und neueren API-Pfaden. Das ist **kein Ersatz für echte Android-Keystore- oder SAF-Dateitests**.
+
 Für die Entwicklung und die statischen Prüfungen:
 
 ```bash

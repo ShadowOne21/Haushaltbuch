@@ -32,6 +32,13 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - **Direkt ausgeführt:** vier isolierte JavaScript-Assertions zu den neuen Erkennungsfällen erfolgreich; Quellcodeprüfungen für den nativen Rückmeldeweg erfolgreich.
 - **Noch nicht direkt ausgeführt:** GitHub-Actions-Android-Build und Browser-Regressionen. Die zugehörigen Tests wurden im Repository und im CI-Workflow ergänzt, aber nur ein echter CI-/Gerätelauf kann den Erfolg belegen.
 
+## Kryptografie-Regressionsprüfung (28.10.2026)
+- Neu: `tests/run_portable_backup_crypto.sh` kompiliert den echten `PortableBackup.java` mit JDK 17 und minimalen Android-API-Stubs (`Build.VERSION`, `Base64`). Dieser Test braucht keinen Android-SDK-Download.
+- Die Abdeckung umfasst Android-API-Pfad 24 ↔ 35, Unicode-Passwörter, verschlüsselte HBK1-Dateien, ungültige Passwörter, manipulierte GCM-Tags und die Wiederherstellung von automatisch erstellten Backups.
+- **Lokal direkt ausgeführt:** zehn unabhängige Kryptografie-Prüfungen gegen den Java-Code unter einem Host-JVM-Testaufbau erfolgreich. Die vollständige neue Repo-Testklasse ist für GitHub Actions eingebunden, aber deren dortiger Lauf wurde noch nicht bestätigt.
+- Die temporären 256-Bit-PBKDF2-Schlüssel werden nun auch bei falsch eingegebenen Passwörtern oder beschädigten Sicherungsdateien in einem `finally`-Block überschrieben.
+- Einschränkung: Die JVM-Simulation ersetzt nicht Android Keystore, Dokumentanbieter, Dateiberechtigungen, Gerätewechsel oder den vollständigen Android-Build.
+
 ## Noch NICHT bestätigt
 - [ ] Android-APK mit tatsächlicher SDK-/Gradle-Kompilierung gebaut.
 - [ ] GitHub-Actions-Job mit grünem Resultat nachgewiesen.
