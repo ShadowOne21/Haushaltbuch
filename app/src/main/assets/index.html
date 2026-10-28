@@ -387,7 +387,7 @@ function openAutomaticBackup(){
  const freq=state.enabled?state.frequency:'off';
  const time=String(state.hour??20).padStart(2,'0')+':'+String(state.minute??0).padStart(2,'0');
  const days=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
- modal('<h2>Automatische Sicherung</h2><p class="sub">Verschlüsselt und ausschließlich in einem ausgewählten lokalen Ordner. Android kann die Sicherung aus Energiespargründen später starten.</p>'
+ modal('<h2>Automatische Sicherung</h2><p class="sub">Verschlüsselt im lokalen Ordner. Nach einer geprüften neuen Sicherung werden ältere, von dieser Konfiguration erfasste automatische Backups über der gewählten Grenze gelöscht. Manuelle und umbenannte Dateien bleiben erhalten. Android kann später als geplant starten.</p>'
  +'<div class="stack"><div class="field"><label for="autoFrequency">Häufigkeit</label><select id="autoFrequency"><option value="off">Aus</option><option value="daily">Täglich</option><option value="weekly">Wöchentlich</option></select></div>'
  +'<div id="autoEnableFields" class="stack"><div class="field" id="autoWeekdayBox"><label for="autoWeekday">Wochentag</label><select id="autoWeekday">'
  +days.map((d,i)=>'<option value="'+(i+1)+'">'+d+'</option>').join('')+'</select></div>'

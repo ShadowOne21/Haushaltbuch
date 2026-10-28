@@ -94,10 +94,15 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn('BackupRetention.validKeep(keep)',storage)
         self.assertIn('DocumentsContract.deleteDocument(',storage)
         self.assertNotIn('queryChildDocuments(',storage)
+        self.assertIn('deleteTrackedDocument(context, folder, uri)',storage)
+        self.assertIn('DocumentsContract.Document.COLUMN_DISPLAY_NAME',storage)
+        self.assertIn('DocumentsContract.Document.COLUMN_MIME_TYPE',storage)
+        self.assertIn('application/octet-stream',storage)
         self.assertIn('LinkedHashSet<String> recorded',retention)
         self.assertIn('verifiedNewDocument',retention)
         self.assertIn('pendingAutoKeep',activity)
         self.assertIn('autoKeep',html)
+        self.assertIn('umbenannte Dateien bleiben erhalten',html)
         self.assertIn('bash tests/run_backup_retention.sh',ci)
 
     def test_native_app_lock_is_fail_closed_and_offline(self):
