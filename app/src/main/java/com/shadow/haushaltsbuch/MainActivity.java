@@ -1,6 +1,11 @@
 package com.shadow.haushaltsbuch;
 
 import android.app.Activity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import androidx.fragment.app.FragmentActivity;
+import java.util.ArrayDeque;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -17,10 +22,13 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /** Offline WebView shell. Only bundled assets are loaded; ciphertext is shared via SAF. */
-public class MainActivity extends Activity {
+public class MainActivity extends FragmentActivity {
     private static final int SAVE_BACKUP = 2101, OPEN_BACKUP = 2102, AUTO_FOLDER = 2103;
     private static final int MAX_BACKUP_BYTES = 12 * 1024 * 1024;
     private WebView view;
+    private FrameLayout appRoot;
+    private AppLockController appLock;
+    private final ArrayDeque<String> deferredScripts = new ArrayDeque<>();
     private String pendingEncryptedBackup;
     // Only in RAM while the Android folder picker is open. Never write passwords to disk.
     private String pendingAutoPassword, pendingAutoFrequency;
@@ -29,6 +37,47 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Hide financial data in screenshots, screen recording and the task switcher.
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE);
+        appRoot = new FrameLayout(this);
+        setContentView(appRoot);
+
+        // Show the native lock first. The WebView is not constructed or loaded
+        // until the OS has successfully authenticated this device's user.
+        appLock = new AppLockController(this, appRoot,
+                this::showProtectedContent, this::hideProtectedContent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (appLock != null) appLock.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (appLock != null) appLock.onPause();
+        super.onPause();
+    }
+
+    private void hideProtectedContent() {
+        if (view != null) {
+            view.setVisibility(View.INVISIBLE);
+            view.onPause();
+        }
+    }
+
+    private void showProtectedContent() {
+        if (view == null) initializeWebView();
+        view.onResume();
+        view.setVisibility(View.VISIBLE);
+        while (!deferredScripts.isEmpty()) {
+            view.evaluateJavascript(deferredScripts.removeFirst(), null);
+        }
+    }
+
+    private void initializeWebView() {
         view = new WebView(this);
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -50,8 +99,29 @@ public class MainActivity extends Activity {
         });
         view.addJavascriptInterface(new SecureStore(this), "HaushaltsSecureStore");
         view.addJavascriptInterface(new BackupBridge(this), "HaushaltsBackup");
+        appRoot.addView(view, 0, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         view.loadUrl("file:///android_asset/index.html");
-        setContentView(view);
+    }
+
+    private void runJavascriptWhenUnlocked(String javascript) {
+        if (view == null) return;
+        if (appLock != null && appLock.isUnlocked()) {
+            view.evaluateJavascript(javascript, null);
+        } else if (deferredScripts.size() < 16) {
+            deferredScripts.addLast(javascript);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        deferredScripts.clear();
+        if (view != null) {
+            appRoot.removeView(view);
+            view.destroy();
+            view = null;
+        }
+        super.onDestroy();
     }
 
     private boolean isAsset(String url) {
@@ -100,22 +170,22 @@ public class MainActivity extends Activity {
     }
 
     private void notifyAutomaticStatus() {
-        if (view != null) view.evaluateJavascript(
-                "if(typeof renderAutomaticBackupStatus==='function')renderAutomaticBackupStatus()", null);
+        runJavascriptWhenUnlocked(
+                "if(typeof renderAutomaticBackupStatus==='function')renderAutomaticBackupStatus()");
     }
 
     private void tellWeb(String message) {
-        if (view != null) view.evaluateJavascript("toast(" + JSONObject.quote(message) + ")", null);
+        runJavascriptWhenUnlocked("toast(" + JSONObject.quote(message) + ")");
     }
 
     private void deliverEncrypted(String ciphertext) {
-        if (view != null)
-            view.evaluateJavascript("onEncryptedBackupLoaded(" + JSONObject.quote(ciphertext) + ")", null);
+        runJavascriptWhenUnlocked("onEncryptedBackupLoaded(" + JSONObject.quote(ciphertext) + ")");
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent intent) {
         super.onActivityResult(requestCode, resultCode, intent);
+        if (appLock != null && appLock.onCredentialActivityResult(requestCode, resultCode)) return;
         if (requestCode == SAVE_BACKUP) {
             String ciphertext = pendingEncryptedBackup;
             pendingEncryptedBackup = null;
@@ -173,5 +243,15 @@ public class MainActivity extends Activity {
                 deliverEncrypted(content);
             } catch (Exception e) { tellWeb("Keine gültige verschlüsselte Sicherungsdatei"); }
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (appLock == null || !appLock.isUnlocked()) {
+            finish();
+            return;
+        }
+        if (view != null && view.canGoBack()) view.goBack();
+        else super.onBackPressed();
     }
 }
