@@ -104,3 +104,10 @@ Offizielle Dokumentation:
 
 ## Wichtige Freigaberegel
 `main` und ein Release-Tag dürfen erst nach erfolgreichem Build, Gesamt-Akzeptanztest und gesicherter Signatur-/Datenmigration geändert werden. Debug-APKs aus GitHub Actions sind nicht automatisch Updates bestehender, anders signierter Installationen. Der ursprüngliche Signaturschlüssel gehört niemals in GitHub.
+
+## Neue Aufbewahrungsfunktion (28.10.2026; noch nicht auf Android bestätigt)
+- Auf dem Entwicklungsbranch sind Aufbewahrungsgrenzen von 7/14/30 Dateien auswählbar; die Begrenzung gilt nur für die aktive automatische Backup-Konfiguration.
+- Jede neu angelegte HBK1-Datei wird nach dem Schließen erneut über den Android-Dokumentanbieter gelesen und vollständig mit den geschriebenen Bytes verglichen. Ohne erfolgreiche Prüfung werden keine älteren Sicherungen gelöscht.
+- Für automatische Löschung kommen nur die von der App gespeicherten Dokument-URIs in Frage. Es findet keine Dateisuche im Nutzerordner statt. Vor dem Löschen werden Anbieter, Dokument-URI, unveränderter automatisch erzeugter Dateiname und MIME-Typ verifiziert. Umbenannte und manuell erzeugte Dateien bleiben unberührt.
+- Der Schutz ist ausdrücklich konservativ: fehlende Berechtigungen und fehlgeschlagene Löschungen führen zu einer Statuswarnung statt zum Löschen weiterer Dateien. Backup-Dateien früherer Konfigurationen werden nicht nachträglich beseitigt.
+- JVM-Verhaltenstest `bash tests/run_backup_retention.sh`, statische Projektverträge und simulierte Android-UI-Regression sind in den GitHub-CI-Workflow aufgenommen; ein erfolgreicher neuer CI-Lauf und der native Android-Gerätetest sind noch offen.
