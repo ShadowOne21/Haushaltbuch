@@ -156,10 +156,12 @@ public final class AutomaticBackup {
     }
 
     private static String wrapKey(byte[] plain) throws Exception {
-        byte[] nonce = new byte[12];
-        RNG.nextBytes(nonce);
+        // Android Keystore GCM encryption generates the IV; caller-supplied IVs are refused.
         Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
-        aes.init(Cipher.ENCRYPT_MODE, wrapKey(), new GCMParameterSpec(GCM_TAG_BITS, nonce));
+        aes.init(Cipher.ENCRYPT_MODE, wrapKey());
+        byte[] nonce = aes.getIV();
+        if (nonce == null || nonce.length != 12)
+            throw new IllegalStateException("Unexpected Android Keystore GCM IV");
         byte[] encrypted = aes.doFinal(plain);
         byte[] envelope = new byte[nonce.length + encrypted.length];
         System.arraycopy(nonce, 0, envelope, 0, nonce.length);

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.AtomicFile;
-import android.util.Base64;
 import android.webkit.JavascriptInterface;
 
 import java.io.ByteArrayOutputStream;
@@ -13,7 +12,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
-import java.security.SecureRandom;
 import java.util.Arrays;
 
 import javax.crypto.Cipher;
@@ -34,7 +32,6 @@ public final class SecureStore {
     private static final int TAG_BITS = 128;
     private static final int MAX_PLAINTEXT = 8 * 1024 * 1024;
     private final AtomicFile storage;
-    private final SecureRandom random = new SecureRandom();
 
     public SecureStore(Context context) {
         File file = new File(context.getNoBackupFilesDir(), "haushaltsbuch.secure");
@@ -90,10 +87,12 @@ public final class SecureStore {
         if (json == null || json.getBytes(StandardCharsets.UTF_8).length > MAX_PLAINTEXT) return false;
         FileOutputStream out = null;
         try {
-            byte[] nonce = new byte[NONCE_BYTES];
-            random.nextBytes(nonce);
+            // Keystore with randomizedEncryptionRequired(true) must generate its own IV.
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.ENCRYPT_MODE, key(), new GCMParameterSpec(TAG_BITS, nonce));
+            cipher.init(Cipher.ENCRYPT_MODE, key());
+            byte[] nonce = cipher.getIV();
+            if (nonce == null || nonce.length != NONCE_BYTES)
+                throw new IllegalStateException("Unexpected Android Keystore GCM IV");
             cipher.updateAAD(MAGIC);
             byte[] secret = cipher.doFinal(json.getBytes(StandardCharsets.UTF_8));
             out = storage.startWrite();
