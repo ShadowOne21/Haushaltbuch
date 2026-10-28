@@ -123,7 +123,7 @@ class OfflineLlmManager(private val context: Context) {
                         "Frage:\n" + question + "\n\nVerifizierte Finanzdaten:\n"
                         + verifiedFacts.take(2400) +
                         "\n\nErkläre die Zahlen nur qualitativ. Gib keine eigenen Zahlen aus."
-                    ).text
+                    ).toString()
                 } finally {
                     conversation.close()
                 }
