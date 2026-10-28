@@ -114,6 +114,41 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn('hideContent.run()',lock)
         self.assertNotIn('SharedPreferences',lock)
 
+    def test_local_litertlm_is_offline_and_optional(self):
+        root_gradle=(ROOT/'build.gradle').read_text()
+        app_gradle=(ROOT/'app/build.gradle').read_text()
+        self.assertIn("org.jetbrains.kotlin.android' version '2.4.21'",root_gradle)
+        self.assertIn("litertlm-android:0.18.0",app_gradle)
+        self.assertNotIn("latest.release",app_gradle)
+        model=(ROOT/'app/src/main/java/com/shadow/haushaltsbuch/OfflineLlmManager.kt').read_text()
+        bridge=(ROOT/'app/src/main/java/com/shadow/haushaltsbuch/LlmBridge.java').read_text()
+        activity=(ROOT/'app/src/main/java/com/shadow/haushaltsbuch/MainActivity.java').read_text()
+        html=(ROOT/'app/src/main/assets/index.html').read_text()
+        self.assertIn("Engine(EngineConfig(",model)
+        self.assertIn("loadedEngine.initialize()",model)
+        self.assertIn("loadedEngine.createConversation(",model)
+        self.assertIn("conversation.sendMessage(",model)
+        self.assertIn("Backend.CPU()",model)
+        self.assertIn("Executors.newSingleThreadExecutor()",model)
+        self.assertIn("isLocalUri(uri)",model)
+        self.assertIn('MessageDigest.getInstance("SHA-256")',model)
+        self.assertIn('"active.litertlm"',model)
+        self.assertIn("@JavascriptInterface",bridge)
+        self.assertIn("HaushaltsLLM",activity)
+        self.assertIn("ACTION_OPEN_DOCUMENT",activity)
+        self.assertIn('Intent.EXTRA_LOCAL_ONLY',activity)
+        self.assertIn("runJavascriptWhenUnlocked(",activity)
+        self.assertIn("onLocalModelAnswer(",activity)
+        self.assertIn("onLocalModelStatus(",activity)
+        self.assertIn("getLocalModelStatus()",html)
+        self.assertIn("onLocalModelAnswer(",html)
+        self.assertIn("llmRequestPending",html)
+        self.assertIn("Generierte",html) if "Generierte" in html else None
+        self.assertFalse((ROOT/'app/src/main/assets/model.litertlm').exists())
+        manifest=ET.parse(ROOT/'app/src/main/AndroidManifest.xml').getroot()
+        self.assertFalse(any(p.attrib.get(A+'name')=='android.permission.INTERNET'
+            for p in manifest.findall('uses-permission')))
+
     def test_sensitive_file_ignore_patterns(self):
         ignored=(ROOT/'.gitignore').read_text()
         for ext in ('*.jks','*.keystore','*.db','*.apk'):

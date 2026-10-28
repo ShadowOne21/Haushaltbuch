@@ -63,6 +63,8 @@ jobs:
         run: python -m unittest discover -s tests -p test_offline_ui.py -v
       - name: Secure storage and backup UI regressions
         run: python -m unittest discover -s tests -p test_secure_storage_ui.py -v
+      - name: Local language model UI regressions
+        run: python -m unittest discover -s tests -p test_local_llm_ui.py -v
       - uses: actions/upload-artifact@v4
         if: success()
         with:

@@ -82,7 +82,7 @@ class LocalLlmUiTests(unittest.TestCase):
                 self.assertIn('Kein KI-Modell',page.locator('#localModelStatus').inner_text())
                 page.locator('#aiInput').fill('Was kannst du?')
                 page.locator('#aiForm button').click()
-                self.assertIn('regelbasierten Finanzassistenten',
+                self.assertIn('regelbasierter Finanzassistent',
                     page.locator('.chat-assistant').last.inner_text())
             finally:
                 browser.close()
