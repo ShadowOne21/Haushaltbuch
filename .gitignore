@@ -37,3 +37,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# Local AI model weights and temporary model imports (never commit multi-GB private files)
+*.litertlm
+*.gguf
+*.safetensors
+*.part
+local-model/
