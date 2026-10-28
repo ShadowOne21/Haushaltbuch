@@ -68,6 +68,40 @@ public final class PortableBackup {
         }
     }
 
+    /**
+     * One-time key derivation when configuring unattended local backups.
+     * The derived key (never the password) will be wrapped by Android Keystore.
+     * Portable HBK1 files keep the same salt and randomize the IV for each backup.
+     */
+    public static byte[] deriveForSchedule(String password, byte[] salt) throws Exception {
+        if (password == null || password.length() < 12 || salt == null || salt.length != SALT_SIZE)
+            throw new IllegalArgumentException("Invalid backup password or salt");
+        return derive(password, salt);
+    }
+
+    /** Encrypt one periodic backup using an already password-derived 256-bit key. */
+    public static String encryptWithDerivedKey(String json, byte[] derived, byte[] salt) {
+        if (json == null || derived == null || derived.length != 32 || salt == null || salt.length != SALT_SIZE)
+            return "ERR:invalid-input";
+        byte[] plain = json.getBytes(StandardCharsets.UTF_8);
+        if (plain.length > MAX_JSON) return "ERR:too-large";
+        try {
+            byte[] iv = new byte[IV_SIZE];
+            new SecureRandom().nextBytes(iv);
+            Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+            aes.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(derived, "AES"), new GCMParameterSpec(TAG_BITS, iv));
+            aes.updateAAD(AAD);
+            byte[] encrypted = aes.doFinal(plain);
+            byte[] envelope = new byte[SALT_SIZE + IV_SIZE + encrypted.length];
+            System.arraycopy(salt, 0, envelope, 0, SALT_SIZE);
+            System.arraycopy(iv, 0, envelope, SALT_SIZE, IV_SIZE);
+            System.arraycopy(encrypted, 0, envelope, SALT_SIZE + IV_SIZE, encrypted.length);
+            return PREFIX + Base64.encodeToString(envelope, Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "ERR:encrypt-failed";
+        }
+    }
+
     private static byte[] derive(String password, byte[] salt) throws Exception {
         if (Build.VERSION.SDK_INT >= 26) {
             PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, ITERATIONS, 256);
