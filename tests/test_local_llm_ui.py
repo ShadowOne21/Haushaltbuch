@@ -87,5 +87,46 @@ class LocalLlmUiTests(unittest.TestCase):
             finally:
                 browser.close()
 
+
+    def test_model_dialogs_and_private_inputs(self):
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+            try:
+                page=browser.new_page(locale='de-DE')
+                page.goto('about:blank')
+                page.evaluate("""() => {
+                  const mem=new Map();
+                  Object.defineProperty(window,'localStorage',{configurable:true,value:{
+                    getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,String(v)),
+                    removeItem:k=>mem.delete(k)
+                  }});
+                  window.__importCalls=0;window.__removeCalls=0;window.__asked=[];
+                  window.HaushaltsLLM={
+                    status:()=>JSON.stringify({installed:true,bytes:131072000,backend:'CPU'}),
+                    ask:(q,f)=>window.__asked.push({q,f}),
+                    selectModel:()=>window.__importCalls++,
+                    removeModel:()=>window.__removeCalls++
+                  };
+                }""")
+                render_with_inline_scripts(page)
+                page.locator('#nav [data-page="ai"]').click()
+                page.get_by_role('button',name='Lokales .litertlm-Modell auswählen').click()
+                self.assertEqual(page.evaluate('window.__importCalls'),0)
+                page.get_by_role('button',name='Abbrechen').click()
+                self.assertEqual(page.evaluate('window.__importCalls'),0)
+                page.get_by_role('button',name='Lokales .litertlm-Modell auswählen').click()
+                page.get_by_role('button',name='Datei auswählen').click()
+                self.assertEqual(page.evaluate('window.__importCalls'),1)
+                page.get_by_role('button',name='Lokales Modell entfernen').click()
+                self.assertEqual(page.evaluate('window.__removeCalls'),0)
+                page.locator('#modelRemoveConfirm').click()
+                self.assertEqual(page.evaluate('window.__removeCalls'),1)
+                page.locator('#aiInput').fill('Wie ist meine IBAN DE89 3704 0044 0532 0130 00?')
+                page.locator('#aiForm button').click()
+                self.assertEqual(page.evaluate('window.__asked'),[])
+                self.assertIn('Sensible Konto-',page.locator('#aiMessages').inner_text())
+            finally:
+                browser.close()
+
 if __name__=='__main__':
     unittest.main()
