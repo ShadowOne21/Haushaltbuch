@@ -23,11 +23,12 @@ import java.nio.charset.StandardCharsets;
 
 /** Offline WebView shell. Only bundled assets are loaded; ciphertext is shared via SAF. */
 public class MainActivity extends FragmentActivity {
-    private static final int SAVE_BACKUP = 2101, OPEN_BACKUP = 2102, AUTO_FOLDER = 2103;
+    private static final int SAVE_BACKUP = 2101, OPEN_BACKUP = 2102, AUTO_FOLDER = 2103, LOCAL_MODEL = 2104;
     private static final int MAX_BACKUP_BYTES = 12 * 1024 * 1024;
     private WebView view;
     private FrameLayout appRoot;
     private AppLockController appLock;
+    private OfflineLlmManager localModel;
     private final ArrayDeque<String> deferredScripts = new ArrayDeque<>();
     private String pendingEncryptedBackup;
     // Only in RAM while the Android folder picker is open. Never write passwords to disk.
@@ -99,6 +100,8 @@ public class MainActivity extends FragmentActivity {
         });
         view.addJavascriptInterface(new SecureStore(this), "HaushaltsSecureStore");
         view.addJavascriptInterface(new BackupBridge(this), "HaushaltsBackup");
+        if (localModel == null) localModel = new OfflineLlmManager(getApplicationContext());
+        view.addJavascriptInterface(new LlmBridge(this), "HaushaltsLLM");
         appRoot.addView(view, 0, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         view.loadUrl("file:///android_asset/index.html");
@@ -116,6 +119,10 @@ public class MainActivity extends FragmentActivity {
     @Override
     protected void onDestroy() {
         deferredScripts.clear();
+        if (localModel != null) {
+            localModel.shutdown();
+            localModel = null;
+        }
         if (view != null) {
             appRoot.removeView(view);
             view.destroy();
@@ -127,6 +134,48 @@ public class MainActivity extends FragmentActivity {
     private boolean isAsset(String url) {
         return url != null && url.startsWith("file:///android_asset/")
             && !url.contains("..") && !url.contains("?") && !url.contains("#");
+    }
+
+    /** Never bundle/download weights. Only accept a local Android document. */
+    public void chooseLocalModel() {
+        if (appLock == null || !appLock.isUnlocked()) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+        intent.setType("*/*");
+        startActivityForResult(intent, LOCAL_MODEL);
+    }
+
+    public String llmStatus() {
+        return localModel == null ? "{\"installed\":false}" : localModel.status();
+    }
+
+    public void askLocalModel(String question, String verifiedFacts) {
+        if (appLock == null || !appLock.isUnlocked() || localModel == null) return;
+        if (question == null || verifiedFacts == null
+                || question.length() > 350 || verifiedFacts.length() > 2400) return;
+        // The app shows exact finance totals independently. The model produces only
+        // optional, explicitly unverified qualitative comments in offline mode.
+        localModel.generate(question, verifiedFacts, (success, response) ->
+            runOnUiThread(() -> {
+                if (appLock == null || !appLock.isUnlocked() || view == null) return;
+                view.evaluateJavascript("onLocalModelAnswer("
+                        + (success ? "true" : "false") + ","
+                        + JSONObject.quote(response) + ")", null);
+            })
+        );
+    }
+
+    public void deleteLocalModel() {
+        if (appLock == null || !appLock.isUnlocked() || localModel == null) return;
+        localModel.removeModel((success, message) ->
+            runOnUiThread(() -> {
+                if (appLock == null || !appLock.isUnlocked() || view == null) return;
+                view.evaluateJavascript("onLocalModelStatus("
+                        + (success ? "true" : "false") + ","
+                        + JSONObject.quote(message) + ")", null);
+            })
+        );
     }
 
     public void chooseBackupTarget(String ciphertext) {
@@ -228,6 +277,22 @@ public class MainActivity extends FragmentActivity {
                     notifyAutomaticStatus();
                 });
             }, "Haushaltsbuch-Backup-Setup").start();
+        } else if (requestCode == LOCAL_MODEL && resultCode == RESULT_OK
+                && intent != null && intent.getData() != null && localModel != null) {
+            final Uri selected = intent.getData();
+            if (!OfflineLlmManager.Companion.isLocalUri(selected)) {
+                tellWeb("Bitte ein lokales Modell aus Downloads oder Gerätespeicher auswählen");
+                return;
+            }
+            // The model is copied and SHA-256 hashed off the UI thread.
+            localModel.importModel(selected, (success, message) ->
+                runOnUiThread(() -> {
+                    if (appLock == null || !appLock.isUnlocked() || view == null) return;
+                    view.evaluateJavascript("onLocalModelStatus("
+                            + (success ? "true" : "false") + ","
+                            + JSONObject.quote(message) + ")", null);
+                })
+            );
         } else if (requestCode == OPEN_BACKUP && resultCode == RESULT_OK && intent != null) {
             try (InputStream in = getContentResolver().openInputStream(intent.getData())) {
                 if (in == null) throw new IllegalStateException("no input");
