@@ -14,7 +14,11 @@ public final class AutoBackupWorker extends Worker {
 
     @NonNull @Override
     public Result doWork() {
-        return AutomaticBackup.perform(getApplicationContext())
-                ? Result.success() : Result.retry();
+        // For periodic work, Result.success() schedules the next normal cycle.
+        // The backup service records failures in lastError for the settings UI.
+        // Repeated Result.retry() on a permanently revoked folder permission
+        // would otherwise cause frequent exponential-backoff attempts.
+        AutomaticBackup.perform(getApplicationContext());
+        return Result.success();
     }
 }
