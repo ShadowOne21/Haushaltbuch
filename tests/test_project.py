@@ -48,9 +48,11 @@ class ProjectContractTests(unittest.TestCase):
         activity=(base/'MainActivity.java').read_text()
         bridge=(base/'BackupBridge.java').read_text()
         html=(ROOT/'app/src/main/assets/index.html').read_text()
-        self.assertIn('enqueueUniquePeriodicWork(',scheduler)
-        self.assertIn('ExistingPeriodicWorkPolicy.UPDATE',scheduler)
-        self.assertIn('setInitialDelay(delay, TimeUnit.MILLISECONDS)',scheduler)
+        self.assertIn('enqueueUniqueWork(WORK_NAME, policy, work)',scheduler)
+        self.assertIn('ExistingWorkPolicy.REPLACE',scheduler)
+        self.assertIn('ExistingWorkPolicy.APPEND_OR_REPLACE',scheduler)
+        self.assertIn('setInitialDelay(Math.max(1000, next - now), TimeUnit.MILLISECONDS)',scheduler)
+        self.assertNotIn('enqueueUniquePeriodicWork(',scheduler)
         self.assertIn('"com.android.externalstorage.documents"',scheduler)
         self.assertIn('takePersistableUriPermission',activity)
         self.assertIn('ACTION_OPEN_DOCUMENT_TREE',activity)
@@ -65,10 +67,11 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn('PortableBackup.encryptWithDerivedKey',scheduler)
         self.assertIn('new SecureStore(context).read()',scheduler)
         self.assertIn('extends Worker',worker)
-        # A revoked local SAF folder is a persistent failure. For periodic
-        # work, let the next daily/weekly cycle report it again instead of
-        # hammering the device with retry/backoff attempts.
-        self.assertIn('AutomaticBackup.perform(getApplicationContext());',worker)
+        # A revoked local SAF folder must not cause aggressive retries.
+        # After the attempt the worker schedules a new local-time calendar slot.
+        self.assertIn('AutomaticBackup.perform(context);',worker)
+        self.assertIn('AutomaticBackup.scheduleFollowingRun(context, generation);',worker)
+        self.assertIn('AutomaticBackup.isCurrentGeneration(context, generation)',worker)
         self.assertIn('return Result.success();',worker)
         self.assertNotIn('Result.retry()',worker)
         self.assertIn('deriveForSchedule',portable)
@@ -104,6 +107,41 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn('autoKeep',html)
         self.assertIn('umbenannte Dateien bleiben erhalten',html)
         self.assertIn('bash tests/run_backup_retention.sh',ci)
+
+    def test_wall_clock_backup_rescheduling_and_migration_contracts(self):
+        base=ROOT/'app/src/main/java/com/shadow/haushaltsbuch'
+        scheduler=(base/'AutomaticBackup.java').read_text()
+        worker=(base/'AutoBackupWorker.java').read_text()
+        clock=(base/'BackupSchedule.java').read_text()
+        receiver=(base/'BackupClockReceiver.java').read_text()
+        activity=(base/'MainActivity.java').read_text()
+        manifest=ET.parse(ROOT/'app/src/main/AndroidManifest.xml').getroot()
+        ci=(ROOT/'.github/workflows/android-ci.yml').read_text()
+        self.assertIn('BackupSchedule.nextRun(',scheduler)
+        self.assertIn('java.util.TimeZone.getDefault()',scheduler)
+        self.assertIn('Calendar.DAY_OF_MONTH',clock)
+        self.assertIn('scheduleGeneration',scheduler)
+        self.assertIn('scheduleGeneration',worker)
+        self.assertIn('ExistingWorkPolicy.APPEND_OR_REPLACE',scheduler)
+        self.assertIn('ExistingWorkPolicy.REPLACE',scheduler)
+        self.assertIn('LEGACY_PERIODIC_NAME',scheduler)
+        self.assertIn('reconcileSchedule(',scheduler)
+        self.assertIn('replanForClockChange(',scheduler)
+        self.assertIn('AutomaticBackup.reconcileSchedule(getApplicationContext())',activity)
+        self.assertIn('replanForClockChange(context.getApplicationContext())',receiver)
+        self.assertIn('nextScheduledAt',scheduler)
+        permissions={e.attrib.get(A+'name') for e in manifest.findall('uses-permission')}
+        self.assertIn('android.permission.RECEIVE_BOOT_COMPLETED',permissions)
+        receivers=manifest.findall('application/receiver')
+        backup=[e for e in receivers
+                if e.attrib.get(A+'name')=='com.shadow.haushaltsbuch.BackupClockReceiver']
+        self.assertEqual(len(backup),1)
+        self.assertEqual(backup[0].attrib.get(A+'exported'),'false')
+        actions={e.attrib.get(A+'name') for e in backup[0].findall('intent-filter/action')}
+        self.assertEqual(actions,{'android.intent.action.TIME_SET',
+                                  'android.intent.action.TIMEZONE_CHANGED',
+                                  'android.intent.action.BOOT_COMPLETED'})
+        self.assertIn('bash tests/run_backup_schedule.sh',ci)
 
     def test_native_app_lock_is_fail_closed_and_offline(self):
         gradle=(ROOT/'app/build.gradle').read_text()

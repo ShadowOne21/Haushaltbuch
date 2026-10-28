@@ -28,6 +28,8 @@ jobs:
           java-version: '17'
       - name: Portable backup crypto (host-JVM, without Android SDK)
         run: bash tests/run_portable_backup_crypto.sh
+      - name: Backup wall-clock scheduling incl. DST (host-JVM)
+        run: bash tests/run_backup_schedule.sh
       - name: Backup retention safety (host-JVM)
         run: bash tests/run_backup_retention.sh
       - name: Local model crash recovery (host-JVM)
