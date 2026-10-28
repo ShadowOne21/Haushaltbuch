@@ -108,14 +108,15 @@ class OfflineLlmManager(private val context: Context) {
             var initialized = false
             try {
                 Engine.setNativeMinLogSeverity(LogSeverity.ERROR)
-                engine = Engine(EngineConfig(
+                val loadedEngine = Engine(EngineConfig(
                     modelPath = model.absolutePath,
                     backend = Backend.CPU(),
                     cacheDir = context.cacheDir.absolutePath
                 ))
-                engine.initialize()
+                engine = loadedEngine
+                loadedEngine.initialize()
                 initialized = true
-                val conversation = engine.createConversation(ConversationConfig(
+                val conversation = loadedEngine.createConversation(ConversationConfig(
                     systemInstruction = Contents.of(SYSTEM_INSTRUCTION)
                 ))
                 val response = try {
