@@ -2,6 +2,7 @@ package com.shadow.haushaltsbuch;
 
 import android.content.Context;
 import android.content.ContentResolver;
+import android.database.Cursor;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -244,8 +245,7 @@ public final class AutomaticBackup {
             if (!latest.edit().putString("trackedFiles", encodeTrackedWithNew(tracked, current))
                     .commit()) throw new IllegalStateException("tracking write");
             BackupRetention.Result rotated = BackupRetention.rotate(tracked, current, keep,
-                    uri -> DocumentsContract.deleteDocument(context.getContentResolver(),
-                            Uri.parse(uri)));
+                    uri -> deleteTrackedDocument(context, folder, uri));
             SharedPreferences.Editor finish = latest.edit()
                     .putString("trackedFiles", encodeTracked(rotated.tracked))
                     .putLong("lastSuccess", System.currentTimeMillis());
@@ -264,6 +264,33 @@ public final class AutomaticBackup {
         } finally {
             if (derived != null) Arrays.fill(derived, (byte) 0);
         }
+    }
+
+    /**
+     * SAF URIs may keep pointing to a file after the user renames it. Never
+     * delete a renamed/replaced document or anything outside this tree.
+     */
+    private static boolean deleteTrackedDocument(Context context, Uri folder, String stored)
+            throws Exception {
+        if (stored == null || !stored.startsWith(folder.toString() + "/document/"))
+            return false;
+        Uri document = Uri.parse(stored);
+        if (!"com.android.externalstorage.documents".equals(document.getAuthority())
+                || !DocumentsContract.isDocumentUri(context, document))
+            return false;
+        String[] projection = {DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE};
+        try (Cursor cursor = context.getContentResolver().query(
+                document, projection, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst()) return false;
+            String name = cursor.getString(0);
+            String mime = cursor.getString(1);
+            if (name == null || !name.matches(
+                    "Haushaltsbuch-Auto-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\\.hbk")
+                    || !"application/octet-stream".equals(mime))
+                return false;
+        }
+        return DocumentsContract.deleteDocument(context.getContentResolver(), document);
     }
 
     private static boolean readbackMatches(ContentResolver resolver, Uri uri, byte[] expected)
