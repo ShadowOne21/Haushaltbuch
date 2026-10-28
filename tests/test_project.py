@@ -131,7 +131,7 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("conversation.sendMessage(",model)
         self.assertIn(").toString()",model)
         self.assertIn("try { engine?.close() }",model)
-        self.assertIn("loadedEngine.createConversation(",model)
+        self.assertIn("preparedEngine.createConversation(",model)
         self.assertIn("conversation.sendMessage(",model)
         self.assertIn("Backend.CPU()",model)
         self.assertIn("Executors.newSingleThreadExecutor()",model)
