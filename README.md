@@ -12,6 +12,7 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 - Manuell verwaltete Bankkonten, Bargeld und Umbuchungen
 - Einträge bearbeiten und nach Bestätigung löschen
 - Regelbasierter Offline-Finanzassistent für definierte Fragen
+- Zusätzliche read-only FinanceFacts-Schnittstelle für Jahresvergleiche und Monatsverläufe mit expliziten Datenlücken (Vorbereitung auf generative Offline-KI)
 - Verschlüsselte Android-Datenspeicherung über **Android Keystore + AES-256-GCM + AtomicFile**
 - Passwortverschlüsselte **manuelle** Backups (HBK1: AES-256-GCM, PBKDF2-HMAC-SHA256 mit 310.000 Iterationen, zufälliger Salt/Nonce)
 - Offline-Dateiauswahl für das verschlüsselte Backup und dessen Wiederherstellung
@@ -22,6 +23,15 @@ Der weitere Plan steht in [GitHub Issue #1](https://github.com/ShadowOne21/Haush
 **Sicherheitsstatus:** Die neue verschlüsselte Datenspeicherung und Backup-Funktion wurden in den Quellcode integriert, sind aber **noch nicht auf realen Android-Geräten und nicht durch einen bestätigten SDK-Build geprüft**. Deshalb weiterhin **kein Einsatz für sensible Onlinebanking-Zugangsdaten**. Der Browser-Testmodus kann weiterhin `localStorage` für Testdaten nutzen; die native APK benötigt den Keystore-Bridge. Die App fordert keine `INTERNET`-Berechtigung an.
 
 
+
+## Offline-Finanzassistent – Stand und nächster Schritt
+
+- `assistant.js` beantwortet bekannte Finanzfragen weiterhin **regelbasiert** vollständig offline.
+- `finance-facts.js` stellt **nur berechnete, unveränderliche Aggregate** bereit. Der Chat kann jetzt Jahresvergleiche und Monatsverläufe mit Hinweisen auf fehlende Daten ausgeben. Änderungen an Buchungen und Zugriff auf Konto-IDs/IBANs sind nicht Teil dieser Schnittstelle.
+- Neue Chat-Kurzbefehle: **Jahresvergleich** und **Monatsverlauf**.
+- Automatische Entwicklerprüfungen: `node tests/test_finance_facts.cjs`; ein lokaler isolierter JavaScript-Test hat 30 Prüfungen bestanden.
+- **Noch kein echtes generatives On-Device-Sprachmodell** enthalten. Google LiteRT-LM ist als möglicher Laufzeitbaustein dokumentiert, aber nicht integriert.
+- Siehe [Offline-LLM-Architektur](docs/OFFLINE_LLM_ARCHITEKTUR.md) für Modellimport, Datenschutz und benötigte Android-Tests.
 
 ## Sicherheits- und Backup-Architektur (Entwicklungsstand)
 - `SecureStore.java` speichert Finanzdaten verschlüsselt unter `getNoBackupFilesDir()`. Ein nicht lesbarer Speicher sperrt Änderungen, statt Daten durch leere Datensätze zu ersetzen.
