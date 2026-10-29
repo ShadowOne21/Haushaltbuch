@@ -168,3 +168,5 @@ Siehe offizielle Android-Dokumentation: https://developer.android.com/develop/ba
 - Erinnerungen laufen offline, aber **keine Android-Systembenachrichtigungen bei geschlossener App** und keine Hintergrundalarme. Derzeit keine neue Android-Berechtigung.
 - Alte Daten ohne Fälligkeit bleiben ohne Erinnerung; das Feld `fixedReminders` ist optional beim Altimport. Validierung für Fälligkeiten, eindeutige Monatsbestätigungen und Restore. Entfernen eines Fixkosteneintrags entfernt zugehörige Abhak-Daten.
 - Neue Debug-APK mit versionCode 10, versionName 0.1. Reale Gerätesicherung, Installationsupdate/Signatur und neue CI-Prüfung noch offen.
+
+- Bearbeiten des Fälligkeitstages oder Monatsbereichs setzt die zugehörigen Abhak-Markierungen zurück, damit geänderte Fälligkeiten nicht unsichtbar bleiben.

@@ -781,7 +781,9 @@ function openFixed(type,id){
   if(!transaction(()=>{
     if(f){const i=items.findIndex(x=>x.id===f.id);items[i]=newF;}
     else items.push(newF);
-    if(type==='expense'&&!('dueDay' in newF))
+    // A changed due date or validity period must reopen old acknowledgements.
+    if(type==='expense'&&(!('dueDay' in newF)||
+      (f&&(f.dueDay!==newF.dueDay||Number(f.startMonth)!==startMonth||Number(f.endMonth)!==endMonth))))
      data.fixedReminders=window.FixedReminders.removeForFixed(data.fixedReminders,newF.id);
   }))return;
   closeModal();renderFixed();toast('Fixbetrag gespeichert');
