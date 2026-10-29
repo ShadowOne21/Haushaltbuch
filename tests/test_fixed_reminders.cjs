@@ -34,10 +34,13 @@ const jan27={id:'new',name:'Strom',year:2027,startMonth:1,endMonth:12,
 const legacy={id:'legacy',name:'Alte Fixkosten',year:2026,startMonth:1,endMonth:12,amount:30};
 const xs=[jan,dec,jan27,legacy];
 let rows=r.occurrences(xs,[],'2026-10-01');
-assert.equal(rows.length,1);
-assert.equal(rows[0].status,'upcoming');
-assert.equal(rows[0].date,'2026-10-03');
-assert.equal(rows[0].daysUntil,2);
+assert.equal(rows.length,2); // A reminder from September is still overdue.
+assert.equal(rows[0].status,'overdue');
+assert.equal(rows[0].month,9);
+const october=rows.find(x=>x.month===10);
+assert.equal(october.status,'upcoming');
+assert.equal(october.date,'2026-10-03');
+assert.equal(october.daysUntil,2);
 rows=r.occurrences(xs,[],'2026-10-03');
 assert.equal(rows[0].status,'today');
 rows=r.occurrences(xs,[],'2026-10-04');
