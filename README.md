@@ -11,6 +11,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - Lokale Einnahmen, Ausgaben, Kategorien und Monats-/Jahresansichten
 - Fixkosten und fixe Einnahmen je Jahr und Monatszeitraum
 - Manuell verwaltete Bankkonten, Bargeld und Umbuchungen
+- Monatsbudgets pro Jahr/Monat (Integer-Cent-Limit), mit Anzeige des verbleibenden Betrags oder Überschreitung; geplante Fixkosten und variable Nettoausgaben werden getrennt von Kontoumbuchungen berücksichtigt. Budgets sind Teil der verschlüsselten Datensicherung.
 - Einträge bearbeiten und nach Bestätigung löschen
 - Regelbasierter Offline-Finanzassistent für definierte Fragen
 - Zusätzliche read-only FinanceFacts-Schnittstelle für Jahresvergleiche und Monatsverläufe mit expliziten Datenlücken (Vorbereitung auf generative Offline-KI)
