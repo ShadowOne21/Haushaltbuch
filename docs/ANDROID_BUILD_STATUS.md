@@ -27,7 +27,7 @@ Ein erfolgreicher **Debug-Build ist kein Release**. Die Debug-Signatur kann vom 
 ## Bereits überprüft
 - Android-App-ID: `com.shadow.haushaltsbuch.plus` (unverändert).
 - App-Name: `Haushaltsbuch` (unverändert).
-- Versionsstand: `versionName=0.1`, `versionCode=6` (neu im separaten Entwicklungsbranch mit Budgets; kein freigegebenes Update).
+- Versionsstand: `versionName=0.1`, `versionCode=7` (neu im separaten Entwicklungsbranch mit Budgets; kein freigegebenes Update).
 - Kotlin 2.4.21 ist veröffentlicht und laut offizieller Kotlin-Kompatibilitätstabelle mit Gradle 8.10.2 sowie Android Gradle Plugin 8.7.3 vereinbar.
 - LiteRT-LM-Android 0.18.0 und WorkManager 2.11.2 sind veröffentlichte Bibliotheksversionen.
 - Die Kotlin-Engineinitialisierung liegt in einem einzelnen Hintergrund-Executor; `Engine.close()` wird nur nach erfolgreicher `initialize()` verwendet.
@@ -133,3 +133,11 @@ Offizielle Dokumentation:
 - [ ] Eine Hintergrundausführung exakt zur Soll-Uhrzeit kann wegen Android-Doze/WorkManager nicht versprochen werden.
 
 Siehe offizielle Android-Dokumentation: https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work und https://developer.android.com/develop/background-work/background-tasks/broadcasts/broadcast-exceptions
+
+
+## Sparziele (29.10.2026, Entwicklung, nicht freigegeben)
+- Sparziele sind lokal gespeicherte Fortschrittsnotizen, keine Kontoübertragungen oder Finanzbuchungen.
+- Integer-Cent-Zielbetrag, gesparter Betrag und optionales Wunschdatum; bestehende verschlüsselte Speicherung und HBK1-Backup umfassen auch `savingsGoals`.
+- Ältere Schema-2-Backups ohne `savingsGoals` bleiben importierbar. Ungültige Sparziele sperren das Laden/den Import statt Daten still zu ersetzen.
+- `versionCode=7`, `versionName=0.1`. Signatur, Migration auf Altinstallationen und realer Gerätetest weiterhin offen.
+- CI-Ergebnis für diese Funktion ist gesondert zu bestätigen.
