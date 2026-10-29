@@ -34,6 +34,9 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
  <div class="panel"><div class="row"><h2>Monatsbudget</h2><button type="button" class="btn secondary small" onclick="openMonthBudget()">Limit festlegen</button></div>
  <div id="monthBudgetStatus" role="status" aria-live="polite"></div>
  <p class="sub">Das Limit gilt nur für diesen Monat. Berechnung: geplante Fixkosten plus tatsächlich erfasste variable Ausgaben, abzüglich Erstattungen. Umbuchungen werden nicht gezählt.</p></div>
+ <div class="panel"><div class="row"><h2>Budgets nach Kategorie</h2><button id="addCategoryBudget" type="button" class="btn secondary small" onclick="openCategoryBudget()">+ Limit</button></div>
+ <div id="categoryBudgetStatus" role="status" aria-live="polite"></div>
+ <p class="sub">Die Limits gelten nur für den ausgewählten Monat. Geplante Fixkosten werden berücksichtigt, Erstattungen abgezogen, Umbuchungen ignoriert.</p></div>
  <div class="panel"><h2>Zusammensetzung</h2><div class="list" id="monthBreakdown"></div><p class="sub">Fixbeträge werden als Monatsplanung berücksichtigt, unabhängig von tatsächlichen Kontobuchungen.</p></div>
  <div class="panel"><h2>Ausgaben nach Kategorie</h2><div id="monthCategories"></div></div>
  <div class="panel"><div class="row"><h2>Einträge und Umbuchungen</h2><button class="btn secondary small" onclick="clearTx();navigate('add')">+ Neu</button></div><div class="entry-filters"><div class="field"><label for="entrySearch">Einträge suchen</label><input id="entrySearch" type="search" maxlength="120" autocomplete="off" placeholder="Beschreibung, Kategorie, Konto"></div><div class="field"><label for="entryTypeFilter">Art</label><select id="entryTypeFilter"><option value="">Alle</option><option value="expense">Ausgabe</option><option value="income">Einnahme</option><option value="refund">Erstattung</option><option value="transfer">Umbuchung</option></select></div><div class="field"><label for="entryCategoryFilter">Kategorie</label><select id="entryCategoryFilter"><option value="">Alle Kategorien</option></select></div></div><div class="minor" id="entryFilterCount" role="status" aria-live="polite"></div><div id="monthEntries"></div></div>
@@ -101,6 +104,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <script src="assistant.js"></script>
 <script src="finance-facts.js"></script>
 <script src="monthly-budget.js"></script>
+<script src="category-budget.js"></script>
 <script>'use strict';
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const SUBS={
@@ -136,7 +140,7 @@ const SECURE_MIGRATION_FLAG='de.haushaltsbuch.secure.migrated';
 const nativeSecureStore=window.HaushaltsSecureStore && typeof window.HaushaltsSecureStore.read==='function'
     && typeof window.HaushaltsSecureStore.write==='function' ? window.HaushaltsSecureStore : null;
 let storageBlocked=false;
-const DEFAULT=()=>({schema:2,fixedExpenses:[],fixedIncome:[],entries:[],accounts:[],budgets:[]});
+const DEFAULT=()=>({schema:2,fixedExpenses:[],fixedIncome:[],entries:[],accounts:[],budgets:[],categoryBudgets:[]});
 const $=id=>document.getElementById(id);
 const euro=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const num=x=>Number(x)||0;
@@ -180,8 +184,13 @@ try{
   if(Number(p.schema)!==2){
    try{if(!nativeSecureStore && !localStorage.getItem(LEGACY_COPY))localStorage.setItem(LEGACY_COPY,raw)}catch(_){}
    data={schema:2,entries:p.entries.map(e=>({...e})),fixedExpenses:p.fixedExpenses.map(f=>({...f,year:year})),fixedIncome:p.fixedIncome.map(f=>({...f,year:year})),accounts:[]};
-  }else data={...DEFAULT(),...p,accounts:Array.isArray(p.accounts)?p.accounts:[],budgets:Array.isArray(p.budgets)?p.budgets:[]};
+  }else data={...DEFAULT(),...p,accounts:Array.isArray(p.accounts)?p.accounts:[],budgets:Array.isArray(p.budgets)?p.budgets:[],categoryBudgets:Array.isArray(p.categoryBudgets)?p.categoryBudgets:[]};
  }
+ // A malformed budget must not be silently overwritten when saving later.
+ if(data.budgets.length>12000||!data.budgets.every(window.MonthlyBudget.validRecord)
+  ||data.categoryBudgets.length>12000
+  ||!data.categoryBudgets.every(window.CategoryBudget.validRecord))
+  throw Error('Ungültige Budgetdaten im Speicher – Wiederherstellung prüfen');
  if(firstNativeWrite){
    if(!nativeSecureStore.write(JSON.stringify(data)))
      throw Error('Sichere Datenübernahme fehlgeschlagen – ursprüngliche Daten bleiben erhalten');
@@ -314,7 +323,85 @@ function openMonthBudget(){
  });
 }
 
-function renderMonth(){yearControls();let m=metric(year,selectedMonth);renderMonthBudget(m);$('monthCards').innerHTML=tiles([['Einnahmen',m.inc,'green'],['Ausgaben',m.exp,'red'],['Saldo',m.net,'blue'],['Fixkosten',m.fe,'gold']]);$('monthBreakdown').innerHTML=[['Fixe Einnahmen',m.fi],['Weitere Einnahmen',m.extraInc],['Fixkosten',m.fe],['Weitere Ausgaben (netto)',m.extraExp]].map(([t,v])=>`<div class="item"><span class="main">${t}</span><strong>${euro(v)}</strong></div>`).join('');$('monthCategories').innerHTML=categoryView(categoriesFor(year,selectedMonth),m.exp,'month');
+
+function renderCategoryBudgets(){
+ const target=$('categoryBudgetStatus');
+ const records=window.CategoryBudget.period(data.categoryBudgets,year,selectedMonth);
+ if(!records.length){
+  target.innerHTML='<div class="empty">Noch keine Kategorienlimits in '+esc(MONTHS[selectedMonth])+' '+year+'.</div>';
+  return;
+ }
+ const spending=new Map(categoriesFor(year,selectedMonth));
+ target.innerHTML='<div class="list">'+records.map(row=>{
+  const result=window.CategoryBudget.calculate(row,spending.get(row.category)||0);
+  if(result.error)return '<div class="empty">Limit konnte nicht berechnet werden.</div>';
+  const available=result.remainingCents;
+  const summary=result.exceeded?'Überschritten um '+euro(-available/100)
+   :result.nearing?'Achtung: nur '+euro(available/100)+' übrig'
+   :'Noch '+euro(available/100)+' übrig';
+  return '<div class="item"><div style="flex:1;min-width:0">'
+   +'<div class="main">'+esc(row.category)+'</div>'
+   +'<div class="minor">Limit: '+euro(result.limitCents/100)
+   +' · geplant/ausgegeben: '+euro(result.spentCents/100)+'</div>'
+   +'<div class="barline"><span style="width:'+result.percentage+'%"></span></div>'
+   +'<div class="'+(result.exceeded?'danger':result.nearing?'minor':'success')+'">'+esc(summary)+'</div>'
+   +'</div><button class="btn ghost small" type="button" data-edit-category-budget="'
+   +esc(encodeURIComponent(row.category))+'">Bearbeiten</button></div>';
+ }).join('')+'</div>';
+}
+function openCategoryBudget(selectedCategory=null){
+ if(storageBlocked){toast('Speicherzugriff ist gesperrt');return}
+ const y=year,m=selectedMonth;
+ const selected=typeof selectedCategory==='string'?selectedCategory:null;
+ const existing=selected?window.CategoryBudget.find(data.categoryBudgets,y,m,selected):null;
+ const all=Object.keys(SUBS);
+ if(selected&&!all.includes(selected))all.push(selected);
+ const options=all.map(cat=>'<option value="'+esc(cat)+'"'
+   +(cat===selected?' selected':'')+'>'+esc(cat)+'</option>').join('');
+ modal('<h2>Kategorie-Budget · '+esc(MONTHS[m])+' '+y+'</h2>'
+  +'<p class="sub">Die Anzeige zählt Fixbeträge und variable Netto-Ausgaben der Kategorie. Keine Buchung wird verändert.</p>'
+  +'<form id="categoryBudgetForm" class="stack">'
+  +'<div class="field"><label for="categoryBudgetCategory">Kategorie</label>'
+  +'<select id="categoryBudgetCategory" '+(existing?'disabled':'')+'>'+options+'</select></div>'
+  +'<div class="field"><label for="categoryBudgetAmount">Ausgabenlimit (€)</label>'
+  +'<input id="categoryBudgetAmount" type="text" inputmode="decimal" maxlength="12" required'
+  +' placeholder="z. B. 300,00" value="'+(existing?(existing.limitCents/100).toFixed(2).replace('.',','):'')+'"></div>'
+  +'<button type="submit" class="btn">Kategorie-Limit speichern</button></form>'
+  +'<div class="actions">'+(existing?'<button type="button" class="btn danger" id="removeCategoryBudget">Limit entfernen</button>':'')
+  +'<button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button></div>');
+ $('categoryBudgetForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const category=$('categoryBudgetCategory').value;
+  if(!all.includes(category)){toast('Kategorie prüfen');return}
+  const cents=window.MonthlyBudget.parseAmount($('categoryBudgetAmount').value);
+  if(cents===null){toast('Gültigen Betrag zwischen 0,01 € und 1.000.000 € eingeben');return}
+  if(!transaction(()=>{
+    data.categoryBudgets=window.CategoryBudget.upsert(data.categoryBudgets,y,m,category,cents);
+  }))return;
+  closeModal();renderMonth();toast('Kategorie-Limit gespeichert');
+ });
+ if(existing)$('removeCategoryBudget').addEventListener('click',()=>{
+  modal('<h2>Kategorie-Limit entfernen?</h2><p class="sub">Nur das Limit für '
+   +esc(selected)+' im '+esc(MONTHS[m])+' '+y
+   +' wird entfernt. Die Buchungen bleiben unverändert.</p>'
+   +'<div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button>'
+   +'<button type="button" class="btn danger" id="confirmRemoveCategoryBudget">Ja, Limit entfernen</button></div>');
+  $('confirmRemoveCategoryBudget').addEventListener('click',()=>{
+   if(!transaction(()=>{
+     data.categoryBudgets=window.CategoryBudget.remove(data.categoryBudgets,y,m,selected);
+   }))return;
+   closeModal();renderMonth();toast('Kategorie-Limit entfernt');
+  });
+ });
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-edit-category-budget]');
+ if(!button)return;
+ let category;try{category=decodeURIComponent(button.dataset.editCategoryBudget)}catch(_){return}
+ openCategoryBudget(category);
+});
+
+function renderMonth(){yearControls();let m=metric(year,selectedMonth);renderMonthBudget(m);renderCategoryBudgets();$('monthCards').innerHTML=tiles([['Einnahmen',m.inc,'green'],['Ausgaben',m.exp,'red'],['Saldo',m.net,'blue'],['Fixkosten',m.fe,'gold']]);$('monthBreakdown').innerHTML=[['Fixe Einnahmen',m.fi],['Weitere Einnahmen',m.extraInc],['Fixkosten',m.fe],['Weitere Ausgaben (netto)',m.extraExp]].map(([t,v])=>`<div class="item"><span class="main">${t}</span><strong>${euro(v)}</strong></div>`).join('');$('monthCategories').innerHTML=categoryView(categoriesFor(year,selectedMonth),m.exp,'month');
  let allEntries=monthEntries(year,selectedMonth).slice().sort((a,b)=>b.date.localeCompare(a.date));
  const categories=[...new Set(allEntries.map(e=>e.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
  const categorySelect=$('entryCategoryFilter'), oldCategory=categorySelect.value;
@@ -497,11 +584,11 @@ function onEncryptedBackupLoaded(content){
 function copyText(){const e=$('backupText');e.focus();e.select();try{let ok=document.execCommand('copy');toast(ok?'Text kopiert':'Bitte manuell kopieren')}catch(_){toast('Bitte manuell kopieren')}}
 function openImport(){modal(`<h2>Sicherung wiederherstellen</h2><p class="sub danger-text">Alle aktuellen Einträge werden ersetzt. Sichere sie vorher.</p><textarea id="importText" rows="10" placeholder="Sicherungstext hier einfügen"></textarea><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="verifyImport()">Prüfen</button></div>`)}
 let importPending=null, importPendingEncrypted=false;
-function verifyImport(encryptedPlaintext){try{const x=JSON.parse(typeof encryptedPlaintext==='string'?encryptedPlaintext:$('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');if(x.budgets!==undefined&&(!Array.isArray(x.budgets)||x.budgets.length>12000||!x.budgets.every(window.MonthlyBudget.validRecord)))throw Error('Ungültige Monatsbudgets');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
+function verifyImport(encryptedPlaintext){try{const x=JSON.parse(typeof encryptedPlaintext==='string'?encryptedPlaintext:$('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');if(x.budgets!==undefined&&(!Array.isArray(x.budgets)||x.budgets.length>12000||!x.budgets.every(window.MonthlyBudget.validRecord)))throw Error('Ungültige Monatsbudgets');if(x.categoryBudgets!==undefined&&(!Array.isArray(x.categoryBudgets)||x.categoryBudgets.length>12000||!x.categoryBudgets.every(window.CategoryBudget.validRecord)))throw Error('Ungültige Kategorienbudgets');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
  for(const f of [...x.fixedExpenses,...x.fixedIncome]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(f.id||'')||!Number.isFinite(Number(f.amount))||num(f.amount)<=0||typeof f.name!=='string'||f.name.length>120)throw Error('Ungültiger Fixbetrag')}
  for(const a of x.accounts||[]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(a.id||'')||typeof a.name!=='string'||a.name.length>90||!Number.isFinite(Number(a.openingBalance)))throw Error('Ungültiges Konto')}
- const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[],budgets:Array.isArray(x.budgets)?x.budgets:[]};importPending=newData;importPendingEncrypted=typeof encryptedPlaintext==='string';
- modal(`<h2>Wirklich wiederherstellen?</h2><p>Es werden ${newData.entries.length} Buchungen, ${newData.fixedExpenses.length+newData.fixedIncome.length} Fixbeträge und ${newData.accounts.length} Konten importiert. Die aktuellen Daten werden überschrieben.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="restoreConfirmed()">Ja, ersetzen</button></div>`)}catch(err){toast('Importfehler: '+err.message)}}
+ const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[],budgets:Array.isArray(x.budgets)?x.budgets:[],categoryBudgets:Array.isArray(x.categoryBudgets)?x.categoryBudgets:[]};importPending=newData;importPendingEncrypted=typeof encryptedPlaintext==='string';
+ modal(`<h2>Wirklich wiederherstellen?</h2><p>Es werden ${newData.entries.length} Buchungen, ${newData.fixedExpenses.length+newData.fixedIncome.length} Fixbeträge, ${newData.accounts.length} Konten, ${newData.budgets.length} Monatsbudgets und ${newData.categoryBudgets.length} Kategorienbudgets importiert. Die aktuellen Daten werden überschrieben.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="restoreConfirmed()">Ja, ersetzen</button></div>`)}catch(err){toast('Importfehler: '+err.message)}}
 function restoreConfirmed(){
  if(!importPending)return;
  const copy=importPending;

@@ -11,7 +11,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - Lokale Einnahmen, Ausgaben, Kategorien und Monats-/Jahresansichten
 - Fixkosten und fixe Einnahmen je Jahr und Monatszeitraum
 - Manuell verwaltete Bankkonten, Bargeld und Umbuchungen
-- Monatsbudget als limitierte Ausgabenplanung mit Cent-genauer Berechnung; kategorisierte Budgetlimits folgen in der nächsten Funktion.
+- Monatsbudgets und Ausgabenlimits je Kategorie und Monat mit Cent-genauer Berechnung, 80-%-Hinweis und Überschreitungswarnung. Ausgaben enthalten geplante Fixkosten und Netto-Buchungen ohne Umbuchungen; Limitdaten gehören zu den verschlüsselten App-Daten und HBK1-Backups.
 - Einträge bearbeiten und nach Bestätigung löschen
 - Regelbasierter Offline-Finanzassistent für definierte Fragen
 - Zusätzliche read-only FinanceFacts-Schnittstelle für Jahresvergleiche und Monatsverläufe mit expliziten Datenlücken (Vorbereitung auf generative Offline-KI)
