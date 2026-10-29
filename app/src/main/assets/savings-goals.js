@@ -6,7 +6,7 @@
 (function(root){
 'use strict';
 const MAX_GOALS=500,MAX_TARGET_CENTS=100000000,MAX_SAVED_CENTS=200000000;
-const MAX_MOVEMENTS=500;
+const MAX_MOVEMENTS=500,MAX_MONTHLY_PLAN_CENTS=100000000;
 const ID_RE=/^[A-Za-z0-9_-]{1,90}$/;
 function validDate(v){
  if(v==='')return true;
@@ -31,7 +31,9 @@ function validRecord(g){
   ||g.name.length<1||g.name.length>80
   ||!Number.isSafeInteger(g.targetCents)||g.targetCents<1||g.targetCents>MAX_TARGET_CENTS
   ||!Number.isSafeInteger(g.savedCents)||g.savedCents<0||g.savedCents>MAX_SAVED_CENTS
-  ||!validDate(g.targetDate===undefined?'':g.targetDate))return false;
+  ||!validDate(g.targetDate===undefined?'':g.targetDate)
+  ||(g.monthlyPlanCents!==undefined&&(!Number.isSafeInteger(g.monthlyPlanCents)
+    ||g.monthlyPlanCents<0||g.monthlyPlanCents>MAX_MONTHLY_PLAN_CENTS)))return false;
  // Older goal objects legitimately have no opening or movements.
  const hasOpening=Object.prototype.hasOwnProperty.call(g,'openingCents');
  const hasMovements=Object.prototype.hasOwnProperty.call(g,'movements');
@@ -120,6 +122,21 @@ function adjust(goals,id,deltaCents,date,note='',movementId){
  if(!found)throw Error('goal missing');
  return result;
 }
+function setMonthlyPlan(goals,id,monthlyPlanCents){
+ if(!validateAll(goals)||!Number.isSafeInteger(monthlyPlanCents)
+  ||monthlyPlanCents<0||monthlyPlanCents>MAX_MONTHLY_PLAN_CENTS)
+  throw Error('invalid monthly plan');
+ let found=false;
+ const result=goals.map(goal=>{
+  if(goal.id!==id)return goal;
+  found=true;
+  const updated={...goal,monthlyPlanCents};
+  if(!validRecord(updated))throw Error('invalid goal plan');
+  return updated;
+ });
+ if(!found)throw Error('goal missing');
+ return result;
+}
 function remove(goals,id){
  if(!validateAll(goals))throw Error('invalid collection');
  if(!goals.some(g=>g.id===id))throw Error('goal missing');
@@ -127,6 +144,6 @@ function remove(goals,id){
 }
 root.SavingsGoals=Object.freeze({
  validDate,validMovement,validRecord,validateAll,progress,history,
- create,update,adjust,remove
+ create,update,adjust,setMonthlyPlan,remove
 });
 })(typeof window!=='undefined'?window:globalThis);
