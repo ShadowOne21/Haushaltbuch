@@ -139,5 +139,15 @@ Siehe offizielle Android-Dokumentation: https://developer.android.com/develop/ba
 - Sparziele sind lokal gespeicherte Fortschrittsnotizen, keine Kontoübertragungen oder Finanzbuchungen.
 - Integer-Cent-Zielbetrag, gesparter Betrag und optionales Wunschdatum; bestehende verschlüsselte Speicherung und HBK1-Backup umfassen auch `savingsGoals`.
 - Ältere Schema-2-Backups ohne `savingsGoals` bleiben importierbar. Ungültige Sparziele sperren das Laden/den Import statt Daten still zu ersetzen.
-- `versionCode=7`, `versionName=0.1`. Signatur, Migration auf Altinstallationen und realer Gerätetest weiterhin offen.
+- `versionCode=8`, `versionName=0.1`. Signatur, Migration auf Altinstallationen und realer Gerätetest weiterhin offen.
 - CI-Ergebnis für diese Funktion ist gesondert zu bestätigen.
+
+
+## Sparziel-Historie (29.10.2026, Entwicklungsbranch)
+
+- Jede neue manuelle Sparbewegung enthält eine eindeutige Kennung, gültiges Datum, vorzeichenbehaftete Integer-Cent-Differenz und optionale Notiz (max. 120 Zeichen).
+- Bisherige gespeicherte Beträge ohne Einzelbuchungen bleiben als undatierter Anfangsbestand erhalten; es werden keine historischen Datumsangaben erfunden.
+- Änderungen erzeugen neue Historieneinträge. Korrekturen erfolgen durch Gegenbuchung, nicht durch unbemerkte Änderung vorhandener Einträge.
+- Datenmodell validiert den rekonstruierten Endbestand und weist doppelte IDs, ungültige Daten, übermäßige History sowie negative Zwischenbestände zurück. Import/Start werden bei ungültigem Ledger abgebrochen.
+- Sparzieländerungen sind von echten Buchungen und Kontobewegungen getrennt. Bereits bestehender Keystore und HBK1 enthalten die History-Daten im bisherigen Schema 2.
+- Test-APK: versionCode 8, sichtbarer App-Name unverändert, kein Release. Echte Migration/Signatur-Kompatibilität weiterhin offen.

@@ -21,7 +21,7 @@ android {
         targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         // Must increase for every installable build; previous test APK used 4.
-        versionCode 7
+        versionCode 8
         versionName '0.1'
     }
 }
