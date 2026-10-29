@@ -21,7 +21,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - Migration bisheriger unverschlüsselter WebView-Daten beim ersten erfolgreichen Start (Original erst danach logisch entfernt)
 - Unterbrochene lokale KI-Modellimporte werden beim App-Neustart erkannt; das vorherige Modell wird gegebenenfalls wiederhergestellt und temporäre Dateien entfernt
 
-**Noch nicht bereitgestellt:** eine geprüfte generative KI mit Modellgewichten und eine native Room-Datenbank. **LiteRT-LM ist jetzt als lokale CPU-Laufzeit mit manuellem Modellimport im Quellcode eingebunden**, aber es ist kein Sprachmodell enthalten, und reale Gerätetests stehen aus (Android-Debug-APK inzwischen erfolgreich kompiliert). Automatische Backups und App-Sperre sind ebenfalls im Code enthalten, aber noch nicht auf Android bestätigt.
+**Noch nicht bereitgestellt:** eine geprüfte generative KI mit Modellgewichten und eine native Room-Datenbank. **LiteRT-LM ist jetzt als lokale CPU-Laufzeit mit manuellem Modellimport im Quellcode eingebunden**, aber es ist kein Sprachmodell enthalten, und reale Gerätetests stehen aus (Android-Debug-APK inzwischen erfolgreich kompiliert). Automatische Backups und App-Sperre sind im Code enthalten; die echte Keystore-Verschlüsselung und der gesperrte Start ohne Geräte-PIN wurden auf einem Android-29-Emulator erfolgreich geprüft. Reale Gerätetests und der vollständige PIN-Anmeldefluss stehen aus.
 
 **Sicherheitsstatus:** Die neue verschlüsselte Datenspeicherung und Backup-Funktion wurden in den Quellcode integriert, sind aber **noch nicht auf realen Android-Geräten geprüft**. Die Android-Debug-APK ist erfolgreich durch Gradle kompiliert worden; das ersetzt weder Geräte- noch Sicherheits-Integrationstests. Deshalb weiterhin **kein Einsatz für sensible Onlinebanking-Zugangsdaten**. Der Browser-Testmodus kann weiterhin `localStorage` für Testdaten nutzen; die native APK benötigt den Keystore-Bridge. Die App fordert keine `INTERNET`-Berechtigung an.
 
@@ -45,7 +45,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - Beim ersten Update wird altes `localStorage` nach erfolgreicher Verschlüsselung aus dem logischen Speicher entfernt. Verbleibende physische Fragmente älterer WebView-Dateien können nicht garantiert sicher gelöscht werden.
 - Eine native App-Sperre durch Biometrie/Geräte-PIN ist jetzt im Entwicklungsbranch implementiert; eine Sicherheitsprüfung gegen kompromittierte Geräte steht noch aus.
 
-## Native App-Sperre (28.10.2026, noch nicht auf Geräten geprüft)
+## Native App-Sperre (29.10.2026 – Android-29-Emulatortests erweitert)
 
 - Die App verlangt eine **bereits konfigurierte sichere Android-Bildschirmsperre** (PIN, Muster oder Passwort). Ohne sichere Gerätesperre bleiben die Finanzdaten in der App verschlossen. Eine eigene App-PIN wird **nicht** gespeichert.
 - Android 11 und neuer: `androidx.biometric:biometric:1.1.0` verwendet `BIOMETRIC_STRONG | DEVICE_CREDENTIAL`, also starke Biometrie oder die Geräte-PIN.
@@ -54,7 +54,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 - `FLAG_SECURE` erschwert Screenshots, Bildschirmaufnahmen und Einblicke über die Liste zuletzt verwendeter Apps.
 - Verschlüsselte Backups laufen weiterhin über den unabhängigen Hintergrunddienst: Die App-Sperre verhindert **nur den Zugriff auf die Benutzeroberfläche** und ist kein Ersatz für die verschlüsselte Speicherung oder einen hardware-authentifizierten Schlüssel pro Datenlesevorgang.
 - JavaScript-Rückmeldungen von Android-Dateiauswahl und Backup-Setup werden bei gesperrter Anzeige bis zur Entsperrung zurückgestellt.
-- **Verpflichtende Tests vor Freigabe:** Fingerabdruck/Face/PIN, fehlende Geräte-PIN, Abbruch, Rückkehr aus Hintergrund, Bildschirmaufnahme, Android 7–15+ sowie Dateien auswählen bei zwischenzeitlicher Sperre. Ein erfolgreicher Android-Build und echte Gerätetests wurden noch nicht bestätigt.
+- **Verpflichtende Tests vor Freigabe:** Fingerabdruck/Face/PIN, fehlende Geräte-PIN, Abbruch, Rückkehr aus Hintergrund, Bildschirmaufnahme, Android 7–15+ sowie Dateien auswählen bei zwischenzeitlicher Sperre. Ein erfolgreicher Android-Build und Emulatorprüfungen sind bestätigt. Reale Smartphone-Tests, erfolgreicher PIN-Anmeldefluss und Gerätewechsel bleiben offen.
 
 ## Automatische verschlüsselte Offline-Backups (neu im Entwicklungsbranch)
 - `AutomaticBackup.java`, `BackupSchedule.java` und `AutoBackupWorker.java` nutzen Android WorkManager 2.11.2 mit **einmaligen, verketteten Aufträgen**, deren nächste Ausführung nach jedem Backup-Versuch anhand der aktuellen lokalen Kalenderzeit berechnet wird. Damit bleibt das gewünschte Zeitfenster bei normalen Sommer-/Winterzeitwechseln erhalten (kein starres 24-Stunden-Intervall).

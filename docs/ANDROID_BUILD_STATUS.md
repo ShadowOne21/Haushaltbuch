@@ -2,6 +2,15 @@
 
 Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 
+## Aktuelle Android-Emulator-Integrationstests (29.10.2026)
+
+- **Bestätigt:** [GitHub Actions #40710478290](https://github.com/ShadowOne21/Haushaltbuch/actions/runs/40710478290) und [#40730703753](https://github.com/ShadowOne21/Haushaltbuch/actions/runs/40730703753) mit jeweils erfolgreich abgeschlossenen CI-Jobs, einschließlich der Android-29-Emulatorprüfungen.
+- **Bestätigt:** Echter Android Keystore auf dem Emulator, AES-GCM-Manipulationsschutz, portable passwortgeschützte HBK1-Backups und gesperrter Start ohne Gerätesperre.
+- **Neu, noch nicht als bestanden bestätigt:** `AppLockWithPinInstrumentedTest.java` und `tests/run_android_pin_lock.sh`: unabhängiger Android-29-Emulator mit temporärer Geräte-PIN (ohne Geräte-PIN-Sicherung zu verändern oder Nutzergeräte anzufassen).
+- **Neu, noch nicht als bestanden bestätigt:** `LocalLlmInstrumentedTest.java`: Kotlin-Laufzeit ohne Modell, Ablehnung externer URLs und geordneter Fallback.
+- **Neu, noch nicht als bestanden bestätigt:** `SecureStorageInstrumentedTest.java` prüft zusätzlich, dass eine neue Store-Instanz den alten verschlüsselten Datensatz lesen kann und abgelehnte/leere/zu große Schreibvorgänge die gespeicherten Daten erhalten.
+- **Grenzen:** Eine echte Anmeldung nach PIN-Eingabe oder per Fingerabdruck, ein tatsächlicher `.litertlm`-Inferenzlauf, SAF-/WorkManager-Backups und der Update-/Signaturpfad sind weiterhin nicht nachgewiesen.
+
 ## Nachgewiesener GitHub-Android-Build (28.10.2026)
 
 - [x] [GitHub Actions Run #40707208290](https://github.com/ShadowOne21/Haushaltbuch/actions/runs/40707208290), Commit `d9e495c`: **alle drei Jobs erfolgreich**.
@@ -9,7 +18,7 @@ Stand: 28.10.2026 | Branch: `develop/v0.1` | **Kein Release**
 - [x] `Python and JavaScript checks`: erfolgreich, einschließlich JVM-Backup-Kryptografie und Modell-Crash-Recovery.
 - [x] `Offline UI regression tests`: erfolgreich, einschließlich IBAN-Datenschutzprüfung.
 - [x] Es existiert das GitHub-Artefakt `haushaltsbuch-debug-only-not-a-signed-release` (Artefakt-ID `12823349927`, rund 26,9 MB komprimiert).
-- [ ] Die **nachfolgend** ergänzte Prüfung `tests/verify_debug_apk.sh` für APK-Paketkennung, sichtbaren App-Namen, Version, Offline-Berechtigung und verbotene Modellgewichte muss im neuen CI-Lauf noch grün bestätigt werden.
+- [x] Die APK-Inhaltsprüfung `tests/verify_debug_apk.sh` wurde im [Lauf #40708040956](https://github.com/ShadowOne21/Haushaltbuch/actions/runs/40708040956) erfolgreich durchgeführt.
 - [ ] Auf einem echten Android-Gerät: Appstart, Gerätesperre, Verschlüsselung, automatische Backups, Import, Rücksicherung und LiteRT-Modelllauf.
 - [ ] Signaturkompatibilität zu früheren Test-APKs und sicherer Migrationsweg.
 
