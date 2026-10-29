@@ -11,7 +11,7 @@ class SavingsGoalsUiTests(unittest.TestCase):
     def test_goals_and_old_backup(self):
         html=(ASSETS/'index.html').read_text(encoding='utf-8')
         for name in ('assistant.js','finance-facts.js','monthly-budget.js',
-                     'category-budget.js','savings-goals.js','savings-forecast.js'):
+                     'category-budget.js','savings-goals.js','savings-forecast.js','fixed-reminders.js'):
             html=html.replace('<script src="'+name+'"></script>',
                 '<script>'+(ASSETS/name).read_text(encoding='utf-8')+'</script>')
         logo=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode('ascii')

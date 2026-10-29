@@ -14,7 +14,7 @@ class FinanceRegressionTests(unittest.TestCase):
             '<script>'+(ASSETS/'assistant.js').read_text()+'</script>')
         html=html.replace('<script src="finance-facts.js"></script>',
             '<script>'+(ASSETS/'finance-facts.js').read_text()+'</script>')
-        for name in ('monthly-budget.js','category-budget.js','savings-goals.js','savings-forecast.js'):
+        for name in ('monthly-budget.js','category-budget.js','savings-goals.js','savings-forecast.js','fixed-reminders.js'):
             html=html.replace('<script src="'+name+'"></script>',
                 '<script>'+(ASSETS/name).read_text()+'</script>')
         logo=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode('ascii')

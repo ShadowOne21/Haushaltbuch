@@ -25,6 +25,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <section id="pg-overview" class="page active">
  <div class="dash-head"><h2 style="font-size:19px;margin:0">Jahresübersicht</h2><div class="year-actions"><button onclick="chooseYear(year-1)" aria-label="Vorjahr">‹</button><input type="number" id="yearInput" min="1900" max="9999" aria-label="Jahr auswählen"><button onclick="chooseYear(year+1)" aria-label="Nächstes Jahr">›</button></div></div>
  <div id="overviewCards" class="cards"></div>
+ <div class="panel"><div class="row"><h2>Fällige Fixkosten</h2><button type="button" class="btn secondary small" onclick="navigate('fixed')">Fixkosten</button></div><div id="overviewReminders" aria-live="polite"></div><p class="sub">Erinnerungen erscheinen beim Öffnen der App, auch offline. Abhaken ist keine Zahlung. Keine Systembenachrichtigungen bei geschlossener App.</p></div>
  <div class="panel"><div class="row"><h2>Sparziele</h2><button type="button" class="btn secondary small" onclick="navigate('goals')">Ansehen</button></div><p class="sub">Gespartes verfolgen – getrennt von Buchungen und Kontoständen.</p></div>
  <div class="panel"><h2>Monate im Vergleich</h2><div class="year-list" id="yearTable"></div></div>
  <div class="panel"><h2>Ausgaben nach Kategorie</h2><p class="sub">Fixe und variable Ausgaben des gewählten Jahres. Fixe Beträge sind geplante Monatswerte.</p><div id="annualCategories"></div></div>
@@ -61,6 +62,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <section id="pg-fixed" class="page">
  <div class="dash-head"><h2 style="font-size:19px;margin:0">Fixbeträge pro Jahr</h2><div class="year-actions"><button onclick="chooseYear(year-1)">‹</button><input type="number" id="fixedYearInput" min="1900" max="9999" aria-label="Jahr für Fixbeträge"><button onclick="chooseYear(year+1)">›</button></div></div>
  <div class="cards" id="fixedCards"></div>
+ <div class="panel"><h2>Aktuelle Zahlungserinnerungen</h2><div id="fixedRemindersStatus" aria-live="polite"></div><p class="sub">Für das heutige Datum, unabhängig von der gewählten Jahresansicht. Einmal pro Monat je Fixbetrag; kein automatischer Kontoeintrag.</p></div>
  <button class="btn secondary full" style="margin-bottom:13px" onclick="copyPreviousYear()">Vorjahreswerte für dieses Jahr übernehmen</button>
  <div class="panel"><div class="row"><h2>Fixkosten</h2><button class="btn secondary small" onclick="openFixed('expense')">+ Neu</button></div><div id="fixedExpenses"></div></div>
  <div class="panel"><div class="row"><h2>Fixe Einnahmen</h2><button class="btn secondary small" onclick="openFixed('income')">+ Neu</button></div><div id="fixedIncome"></div></div>
@@ -115,6 +117,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <script src="category-budget.js"></script>
 <script src="savings-goals.js"></script>
 <script src="savings-forecast.js"></script>
+<script src="fixed-reminders.js"></script>
 <script>'use strict';
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const SUBS={
@@ -150,7 +153,7 @@ const SECURE_MIGRATION_FLAG='de.haushaltsbuch.secure.migrated';
 const nativeSecureStore=window.HaushaltsSecureStore && typeof window.HaushaltsSecureStore.read==='function'
     && typeof window.HaushaltsSecureStore.write==='function' ? window.HaushaltsSecureStore : null;
 let storageBlocked=false;
-const DEFAULT=()=>({schema:2,fixedExpenses:[],fixedIncome:[],entries:[],accounts:[],budgets:[],categoryBudgets:[],savingsGoals:[]});
+const DEFAULT=()=>({schema:2,fixedExpenses:[],fixedIncome:[],entries:[],accounts:[],budgets:[],categoryBudgets:[],savingsGoals:[],fixedReminders:[]});
 const $=id=>document.getElementById(id);
 const euro=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const num=x=>Number(x)||0;
@@ -193,16 +196,20 @@ try{
   if(!p||!Array.isArray(p.entries)||!Array.isArray(p.fixedExpenses)||!Array.isArray(p.fixedIncome))throw Error('Ungültiges Speicherformat');
   if(Number(p.schema)!==2){
    try{if(!nativeSecureStore && !localStorage.getItem(LEGACY_COPY))localStorage.setItem(LEGACY_COPY,raw)}catch(_){}
-   data={schema:2,entries:p.entries.map(e=>({...e})),fixedExpenses:p.fixedExpenses.map(f=>({...f,year:year})),fixedIncome:p.fixedIncome.map(f=>({...f,year:year})),accounts:[]};
+   data={schema:2,entries:p.entries.map(e=>({...e})),fixedExpenses:p.fixedExpenses.map(f=>({...f,year:year})),fixedIncome:p.fixedIncome.map(f=>({...f,year:year})),accounts:[],fixedReminders:[]};
   }else {
    if(p.savingsGoals!==undefined&&!Array.isArray(p.savingsGoals))
     throw Error('Ungültige Sparziel-Daten');
    data={...DEFAULT(),...p,accounts:Array.isArray(p.accounts)?p.accounts:[],
     budgets:Array.isArray(p.budgets)?p.budgets:[],
     categoryBudgets:Array.isArray(p.categoryBudgets)?p.categoryBudgets:[],
-    savingsGoals:Array.isArray(p.savingsGoals)?p.savingsGoals:[]};
+    savingsGoals:Array.isArray(p.savingsGoals)?p.savingsGoals:[],
+    fixedReminders:p.fixedReminders===undefined?[]:p.fixedReminders};
   }
  }
+ if(!window.FixedReminders.validateAcks(data.fixedReminders)||
+  !data.fixedExpenses.every(window.FixedReminders.validConfig))
+  throw Error('Ungültige Fixkosten-Erinnerungen im Speicher');
  if(!window.SavingsGoals.validateAll(data.savingsGoals))
   throw Error('Ungültige Sparziele im Speicher – Wiederherstellung prüfen');
  // A malformed budget must not be silently overwritten when saving later.
@@ -293,7 +300,45 @@ function handleCategoryClick(event){
 }
 document.addEventListener('click',handleCategoryClick);
 function yearControls(){for(const id of ['yearInput','monthYearInput','fixedYearInput']){const el=$(id);if(el)el.value=year}const el=$('monthSelect');el.innerHTML=opts(MONTHS.map((m,i)=>i),selectedMonth);Array.from(el.options).forEach((o,i)=>o.textContent=MONTHS[i]);}
-function renderOverview(){yearControls();let a=annual(year);$('overviewCards').innerHTML=tiles([['Jahreseinnahmen',a.inc,'green'],['Jahresausgaben',a.exp,'red'],['Jahressaldo',a.net,'blue'],['Fixkosten Ø / Monat',fixedYearSum('expense',year)/12,'gold']]);$('yearTable').innerHTML='<div><span>Monat</span><span>Ein</span><span>Aus</span><span>Saldo</span></div>'+MONTHS.map((name,i)=>{const m=a.metrics[i];return `<div><span>${name.slice(0,3)}</span><span>${Math.round(m.inc).toLocaleString('de-DE')}</span><span>${Math.round(m.exp).toLocaleString('de-DE')}</span><span class="${m.net<0?'danger':'success'}">${Math.round(m.net).toLocaleString('de-DE')}</span></div>`}).join('');let cats=annualCats(year);$('annualCategories').innerHTML=categoryView(cats,a.exp,'year');}
+function renderDueReminders(){
+ const todayText=today();
+ const rows=window.FixedReminders.occurrences(data.fixedExpenses,data.fixedReminders,todayText);
+ let contents;
+ if(storageBlocked)contents='<div class="empty">Erinnerungen wegen Speicherfehler gesperrt.</div>';
+ else if(!rows.length)contents='<div class="empty">Aktuell keine fälligen Erinnerungen. Fälligkeit im jeweiligen Fixkosteneintrag einstellen.</div>';
+ else contents='<div class="list">'+rows.map(item=>{
+  const status=item.acknowledged?'Abgehakt'
+   :item.daysUntil<0?'Überfällig seit '+(-item.daysUntil)+' '+(-item.daysUntil===1?'Tag':'Tagen')
+   :item.daysUntil===0?'Heute fällig':'Fällig in '+item.daysUntil+' '+(item.daysUntil===1?'Tag':'Tagen');
+  const css=item.acknowledged?'success':item.daysUntil<0?'danger':'minor';
+  return '<div class="item"><div style="flex:1;min-width:0">'
+   +'<div class="main">'+esc(item.name)+'</div><div class="minor">Fällig: '
+   +esc(item.date.split('-').reverse().join('.'))+' · '+euro(item.amount)+'</div>'
+   +'<div class="'+css+'">'+esc(status)+'</div></div>'
+   +'<button type="button" class="btn ghost small" data-reminder-fixed="'+esc(item.fixedId)+'"'
+   +' data-reminder-year="'+item.year+'" data-reminder-month="'+item.month+'">'
+   +(item.acknowledged?'Erneut erinnern':'Erinnerung abhaken')+'</button></div>';
+ }).join('')+'</div>';
+ for(const id of ['overviewReminders','fixedRemindersStatus']){
+  if($(id))$(id).innerHTML=contents;
+ }
+}
+document.addEventListener('click',event=>{
+ const el=event.target.closest('[data-reminder-fixed]');
+ if(!el)return;
+ if(storageBlocked){toast('Speicherzugriff ist gesperrt');return}
+ const id=el.dataset.reminderFixed,yy=Number(el.dataset.reminderYear),mm=Number(el.dataset.reminderMonth);
+ const found=window.FixedReminders.occurrences(data.fixedExpenses,data.fixedReminders,today())
+  .find(item=>item.fixedId===id&&item.year===yy&&item.month===mm);
+ if(!found)return;
+ if(!transaction(()=>{
+  data.fixedReminders=window.FixedReminders.setAcknowledged(data.fixedReminders,found,today(),!found.acknowledged);
+ }))return;
+ renderDueReminders();
+ toast(found.acknowledged?'Erinnerung wieder geöffnet':'Erinnerung abgehakt (keine Buchung)');
+});
+
+function renderOverview(){yearControls();renderDueReminders();let a=annual(year);$('overviewCards').innerHTML=tiles([['Jahreseinnahmen',a.inc,'green'],['Jahresausgaben',a.exp,'red'],['Jahressaldo',a.net,'blue'],['Fixkosten Ø / Monat',fixedYearSum('expense',year)/12,'gold']]);$('yearTable').innerHTML='<div><span>Monat</span><span>Ein</span><span>Aus</span><span>Saldo</span></div>'+MONTHS.map((name,i)=>{const m=a.metrics[i];return `<div><span>${name.slice(0,3)}</span><span>${Math.round(m.inc).toLocaleString('de-DE')}</span><span>${Math.round(m.exp).toLocaleString('de-DE')}</span><span class="${m.net<0?'danger':'success'}">${Math.round(m.net).toLocaleString('de-DE')}</span></div>`}).join('');let cats=annualCats(year);$('annualCategories').innerHTML=categoryView(cats,a.exp,'year');}
 
 function renderMonthBudget(m){
  const area=$('monthBudgetStatus');
@@ -447,7 +492,7 @@ function renderMonth(){yearControls();let m=metric(year,selectedMonth);renderMon
    :'<div class="empty">'+(allEntries.length?(filtered?'Keine passenden Einträge gefunden. Filter ändern oder entfernen.':'Keine Einträge.'):'Noch keine Einträge in diesem Monat.')+'</div>';
 }
 function typeName(type){return ({expense:'Ausgabe',income:'Einnahme',refund:'Rückerstattung',transfer:'Umbuchung'})[type]||type}
-function renderFixed(){yearControls();const fi=fixedYearSum('income',year),fe=fixedYearSum('expense',year);$('fixedCards').innerHTML=tiles([['Fixe Einnahmen / Jahr',fi,'green'],['Fixkosten / Jahr',fe,'red'],['Jahresüberschuss fix',fi-fe,'blue'],['Fixkosten Ø / Monat',fe/12,'gold']]);for(const [id,field] of [['fixedExpenses','expense'],['fixedIncome','income']]){const items=fixedFor(field,year);$(id).innerHTML=items.length?items.map(f=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(f.name)}</div><div class="minor">${esc(f.category||'Sonstiges')} · ${MONTHS[(f.startMonth||1)-1]}–${MONTHS[(f.endMonth||12)-1]} ${year}</div></div><span class="amount">${euro(f.amount)}</span><button class="mini-menu" aria-label="Fixbetrag bearbeiten oder löschen" onclick="openFixed('${field}','${esc(f.id)}')">⋮</button></div>`).join(''):'<div class="empty">Für '+year+' keine Fixbeträge hinterlegt.</div>';}}
+function renderFixed(){yearControls();renderDueReminders();const fi=fixedYearSum('income',year),fe=fixedYearSum('expense',year);$('fixedCards').innerHTML=tiles([['Fixe Einnahmen / Jahr',fi,'green'],['Fixkosten / Jahr',fe,'red'],['Jahresüberschuss fix',fi-fe,'blue'],['Fixkosten Ø / Monat',fe/12,'gold']]);for(const [id,field] of [['fixedExpenses','expense'],['fixedIncome','income']]){const items=fixedFor(field,year);$(id).innerHTML=items.length?items.map(f=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(f.name)}</div><div class="minor">${esc(f.category||'Sonstiges')} · ${MONTHS[(f.startMonth||1)-1]}–${MONTHS[(f.endMonth||12)-1]} ${year}${field==='expense'&&f.dueDay!==undefined?' · Fällig am '+f.dueDay+'. · Vorlauf '+f.reminderDays+' T.':''}</div></div><span class="amount">${euro(f.amount)}</span><button class="mini-menu" aria-label="Fixbetrag bearbeiten oder löschen" onclick="openFixed('${field}','${esc(f.id)}')">⋮</button></div>`).join(''):'<div class="empty">Für '+year+' keine Fixbeträge hinterlegt.</div>';}}
 function accountName(id){return data.accounts.find(a=>a.id===id)?.name||'Nicht zugeordnet'}
 function accountBalance(id){let account=data.accounts.find(a=>a.id===id);if(!account)return 0;let sum=num(account.openingBalance);
  for(const e of data.entries){if(e.type==='transfer'){if(e.fromAccountId===id)sum-=num(e.amount);if(e.toAccountId===id)sum+=num(e.amount)}else if(e.type==='expense'){if(e.accountId===id)sum-=num(e.amount)}else if(e.type==='income'||e.type==='refund'){if(e.accountId===id)sum+=num(e.amount)}}return money(sum)}
@@ -693,10 +738,57 @@ function removeTx(id){if(!transaction(()=>{data.entries=data.entries.filter(x=>x
 function modal(html){$('sheet').innerHTML=html;$('modal').classList.remove('backdropHide')}
 function closeModal(){$('modal').classList.add('backdropHide');$('sheet').innerHTML=''}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-function openFixed(type,id){const items=data[type==='expense'?'fixedExpenses':'fixedIncome'];const f=id?items.find(x=>x.id===id):null;const cats=Object.keys(type==='expense'?SUBS:INC);modal(`<h2>${f?'Fixbetrag bearbeiten':'Neuer Fixbetrag'} · ${year}</h2><form id="fixedForm" class="stack"><div class="field"><label>Bezeichnung</label><input id="fxName" maxlength="120" required value="${esc(f?.name||'')}" placeholder="z. B. Miete"></div><div class="field"><label>Kategorie</label><select id="fxCat">${opts(cats,f?.category)}</select></div><div class="field"><label>Monatsbetrag (€)</label><input type="number" id="fxAmount" step="0.01" min="0.01" required value="${f?f.amount:''}"></div><div class="formgrid"><div class="field"><label>Gültig ab</label><select id="fxStart">${opts(MONTHS.map((_,i)=>i+1),f?.startMonth||1)}</select></div><div class="field"><label>Gültig bis</label><select id="fxEnd">${opts(MONTHS.map((_,i)=>i+1),f?.endMonth||12)}</select></div></div><button class="btn" type="submit">Speichern</button></form><div class="actions">${f?`<button class="btn danger" onclick="askDeleteFixed('${esc(type)}','${esc(f.id)}')">Löschen</button>`:''}<button class="btn secondary" onclick="closeModal()">Schließen</button></div>`);
- for(const key of ['fxStart','fxEnd'])Array.from($(key).options).forEach((o,i)=>o.textContent=MONTHS[i]);$('fixedForm').addEventListener('submit',ev=>{ev.preventDefault();const name=$('fxName').value.trim(),amount=Number($('fxAmount').value);if(!name||!Number.isFinite(amount)||amount<=0){toast('Name und Betrag prüfen');return}const startMonth=Number($('fxStart').value),endMonth=Number($('fxEnd').value);if(startMonth>endMonth){toast('Gültig bis darf nicht vor Gültig ab liegen');return}const newF={id:f?.id||uid(),name,category:$('fxCat').value,amount:money(amount),year,startMonth,endMonth};if(!transaction(()=>{if(f){let i=items.findIndex(x=>x.id===f.id);items[i]=newF}else items.push(newF)}))return;closeModal();renderFixed();toast('Fixbetrag gespeichert')});}
+function openFixed(type,id){
+ if(storageBlocked){toast('Speicherzugriff ist gesperrt');return}
+ const items=data[type==='expense'?'fixedExpenses':'fixedIncome'];
+ const f=id?items.find(x=>x.id===id):null;
+ const cats=Object.keys(type==='expense'?SUBS:INC);
+ const dueFields=type==='expense'
+  ?'<div class="formgrid"><div class="field"><label for="fxDueDay">Fälligkeitstag (optional)</label>'
+    +'<select id="fxDueDay"><option value="">Keine Erinnerung</option>'
+    +Array.from({length:31},(_,i)=>'<option value="'+(i+1)+'"'+(f?.dueDay===i+1?' selected':'')+'>'+(i+1)+'. des Monats</option>').join('')
+    +'</select></div><div class="field"><label for="fxReminderDays">Erinnern vor Fälligkeit</label>'
+    +'<select id="fxReminderDays">'
+    +[0,1,3,7,14,30].map(v=>'<option value="'+v+'"'+((f?.reminderDays??3)===v?' selected':'')+'>'+v+' Tage</option>').join('')
+    +'</select></div></div><p class="sub">Der 29.–31. wird in kurzen Monaten auf den letzten Kalendertag angepasst. Erinnerung nur beim Öffnen der App; kein automatischer Bankeintrag.</p>'
+  :'';
+ modal('<h2>'+(f?'Fixbetrag bearbeiten':'Neuer Fixbetrag')+' · '+year+'</h2>'
+  +'<form id="fixedForm" class="stack">'
+  +'<div class="field"><label>Bezeichnung</label><input id="fxName" maxlength="120" required value="'+esc(f?.name||'')+'" placeholder="z. B. Miete"></div>'
+  +'<div class="field"><label>Kategorie</label><select id="fxCat">'+opts(cats,f?.category)+'</select></div>'
+  +'<div class="field"><label>Monatsbetrag (€)</label><input type="number" id="fxAmount" step="0.01" min="0.01" required value="'+(f?f.amount:'')+'"></div>'
+  +'<div class="formgrid"><div class="field"><label>Gültig ab</label><select id="fxStart">'+opts(MONTHS.map((_,i)=>i+1),f?.startMonth||1)+'</select></div>'
+  +'<div class="field"><label>Gültig bis</label><select id="fxEnd">'+opts(MONTHS.map((_,i)=>i+1),f?.endMonth||12)+'</select></div></div>'
+  +dueFields+'<button class="btn" type="submit">Speichern</button></form>'
+  +'<div class="actions">'+(f?'<button class="btn danger" onclick="askDeleteFixed(\''+esc(type)+'\',\''+esc(f.id)+'\')">Löschen</button>':'')
+  +'<button class="btn secondary" onclick="closeModal()">Schließen</button></div>');
+ for(const key of ['fxStart','fxEnd'])Array.from($(key).options).forEach((o,i)=>o.textContent=MONTHS[i]);
+ $('fixedForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const name=$('fxName').value.trim(),amount=Number($('fxAmount').value);
+  if(!name||!Number.isFinite(amount)||amount<=0||amount>1000000){
+   toast('Name und Betrag prüfen');return;
+  }
+  const startMonth=Number($('fxStart').value),endMonth=Number($('fxEnd').value);
+  if(startMonth>endMonth){toast('Gültig bis darf nicht vor Gültig ab liegen');return}
+  const newF={id:f?.id||uid(),name,category:$('fxCat').value,
+    amount:money(amount),year,startMonth,endMonth};
+  if(type==='expense'&&$('fxDueDay').value!==''){
+   newF.dueDay=Number($('fxDueDay').value);
+   newF.reminderDays=Number($('fxReminderDays').value);
+  }
+  if(!window.FixedReminders.validConfig(newF)){toast('Fälligkeit prüfen');return}
+  if(!transaction(()=>{
+    if(f){const i=items.findIndex(x=>x.id===f.id);items[i]=newF;}
+    else items.push(newF);
+    if(type==='expense'&&!('dueDay' in newF))
+     data.fixedReminders=window.FixedReminders.removeForFixed(data.fixedReminders,newF.id);
+  }))return;
+  closeModal();renderFixed();toast('Fixbetrag gespeichert');
+ });
+}
 function askDeleteFixed(type,id){const f=data[type==='expense'?'fixedExpenses':'fixedIncome'].find(x=>x.id===id);if(!f)return;modal(`<h2>Fixbetrag löschen?</h2><p class="sub">${esc(f.name)} · ${euro(f.amount)} · ${f.year}</p><p class="danger-text">Nur dieser Jahreseintrag wird gelöscht.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="removeFix('${type}','${esc(id)}')">Ja, löschen</button></div>`)}
-function removeFix(type,id){if(!transaction(()=>{const key=type==='expense'?'fixedExpenses':'fixedIncome';data[key]=data[key].filter(x=>x.id!==id)}))return;closeModal();renderFixed();toast('Fixbetrag gelöscht')}
+function removeFix(type,id){if(!transaction(()=>{const key=type==='expense'?'fixedExpenses':'fixedIncome';data[key]=data[key].filter(x=>x.id!==id);if(type==='expense')data.fixedReminders=window.FixedReminders.removeForFixed(data.fixedReminders,id)}))return;closeModal();renderFixed();toast('Fixbetrag gelöscht')}
 function copyPreviousYear(){const prev=year-1;const oldExp=fixedFor('expense',prev),oldInc=fixedFor('income',prev);if(!oldExp.length&&!oldInc.length){toast('Im Vorjahr keine Fixbeträge vorhanden');return}modal(`<h2>Fixbeträge übernehmen?</h2><p class="sub">${oldExp.length+oldInc.length} Einträge von ${prev} nach ${year} kopieren. Bestehende Beträge in ${year} bleiben unverändert.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="performCopyPreviousYear()">Kopieren</button></div>`)}
 function performCopyPreviousYear(){if(!transaction(()=>{for(const type of ['expense','income']){const arr=data[type==='expense'?'fixedExpenses':'fixedIncome'];for(const old of fixedFor(type,year-1)){if(arr.some(f=>Number(f.year)===year&&f.name===old.name&&f.category===old.category))continue;arr.push({...old,id:uid(),year})}}}))return;closeModal();renderFixed();toast('Vorjahreswerte kopiert')}
 function validIban(iban){if(!iban)return true;if(!/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(iban))return false;if(iban.startsWith('DE')&&iban.length!==22)return false;const rotated=iban.slice(4)+iban.slice(0,4);let remainder=0;for(const c of rotated){const digits=/[A-Z]/.test(c)?String(c.charCodeAt(0)-55):c;for(const d of digits)remainder=(remainder*10+Number(d))%97;}return remainder===1}
@@ -813,11 +905,11 @@ function onEncryptedBackupLoaded(content){
 function copyText(){const e=$('backupText');e.focus();e.select();try{let ok=document.execCommand('copy');toast(ok?'Text kopiert':'Bitte manuell kopieren')}catch(_){toast('Bitte manuell kopieren')}}
 function openImport(){modal(`<h2>Sicherung wiederherstellen</h2><p class="sub danger-text">Alle aktuellen Einträge werden ersetzt. Sichere sie vorher.</p><textarea id="importText" rows="10" placeholder="Sicherungstext hier einfügen"></textarea><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="verifyImport()">Prüfen</button></div>`)}
 let importPending=null, importPendingEncrypted=false;
-function verifyImport(encryptedPlaintext){try{const x=JSON.parse(typeof encryptedPlaintext==='string'?encryptedPlaintext:$('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');if(x.budgets!==undefined&&(!Array.isArray(x.budgets)||x.budgets.length>12000||!x.budgets.every(window.MonthlyBudget.validRecord)))throw Error('Ungültige Monatsbudgets');if(x.categoryBudgets!==undefined&&(!Array.isArray(x.categoryBudgets)||x.categoryBudgets.length>12000||!x.categoryBudgets.every(window.CategoryBudget.validRecord)))throw Error('Ungültige Kategorienbudgets');if(x.savingsGoals!==undefined&&!window.SavingsGoals.validateAll(x.savingsGoals))throw Error('Ungültige Sparziele');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
+function verifyImport(encryptedPlaintext){try{const x=JSON.parse(typeof encryptedPlaintext==='string'?encryptedPlaintext:$('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');if(x.budgets!==undefined&&(!Array.isArray(x.budgets)||x.budgets.length>12000||!x.budgets.every(window.MonthlyBudget.validRecord)))throw Error('Ungültige Monatsbudgets');if(x.categoryBudgets!==undefined&&(!Array.isArray(x.categoryBudgets)||x.categoryBudgets.length>12000||!x.categoryBudgets.every(window.CategoryBudget.validRecord)))throw Error('Ungültige Kategorienbudgets');if(x.savingsGoals!==undefined&&!window.SavingsGoals.validateAll(x.savingsGoals))throw Error('Ungültige Sparziele');if(x.fixedReminders!==undefined&&!window.FixedReminders.validateAcks(x.fixedReminders))throw Error('Ungültige Zahlungserinnerungen');if(!x.fixedExpenses.every(window.FixedReminders.validConfig))throw Error('Ungültige Fälligkeit');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
  for(const f of [...x.fixedExpenses,...x.fixedIncome]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(f.id||'')||!Number.isFinite(Number(f.amount))||num(f.amount)<=0||typeof f.name!=='string'||f.name.length>120)throw Error('Ungültiger Fixbetrag')}
  for(const a of x.accounts||[]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(a.id||'')||typeof a.name!=='string'||a.name.length>90||!Number.isFinite(Number(a.openingBalance)))throw Error('Ungültiges Konto')}
- const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[],budgets:Array.isArray(x.budgets)?x.budgets:[],categoryBudgets:Array.isArray(x.categoryBudgets)?x.categoryBudgets:[],savingsGoals:Array.isArray(x.savingsGoals)?x.savingsGoals:[]};importPending=newData;importPendingEncrypted=typeof encryptedPlaintext==='string';
- modal(`<h2>Wirklich wiederherstellen?</h2><p>Es werden ${newData.entries.length} Buchungen, ${newData.fixedExpenses.length+newData.fixedIncome.length} Fixbeträge, ${newData.accounts.length} Konten, ${newData.budgets.length} Monatsbudgets und ${newData.categoryBudgets.length} Kategorienbudgets und ${newData.savingsGoals.length} Sparziele importiert. Die aktuellen Daten werden überschrieben.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="restoreConfirmed()">Ja, ersetzen</button></div>`)}catch(err){toast('Importfehler: '+err.message)}}
+ const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[],budgets:Array.isArray(x.budgets)?x.budgets:[],categoryBudgets:Array.isArray(x.categoryBudgets)?x.categoryBudgets:[],savingsGoals:Array.isArray(x.savingsGoals)?x.savingsGoals:[],fixedReminders:Array.isArray(x.fixedReminders)?x.fixedReminders:[]};importPending=newData;importPendingEncrypted=typeof encryptedPlaintext==='string';
+ modal(`<h2>Wirklich wiederherstellen?</h2><p>Es werden ${newData.entries.length} Buchungen, ${newData.fixedExpenses.length+newData.fixedIncome.length} Fixbeträge, ${newData.accounts.length} Konten, ${newData.budgets.length} Monatsbudgets und ${newData.categoryBudgets.length} Kategorienbudgets und ${newData.savingsGoals.length} Sparziele und ${newData.fixedReminders.length} abgehakte Erinnerungen importiert. Die aktuellen Daten werden überschrieben.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="restoreConfirmed()">Ja, ersetzen</button></div>`)}catch(err){toast('Importfehler: '+err.message)}}
 function restoreConfirmed(){
  if(!importPending)return;
  const copy=importPending;

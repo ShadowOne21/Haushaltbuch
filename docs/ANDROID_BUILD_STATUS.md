@@ -158,4 +158,13 @@ Siehe offizielle Android-Dokumentation: https://developer.android.com/develop/ba
 - Reine Offline-Prognose: ab dem 1. des nächsten Kalendermonats, konstante Zahlung je Monat, ohne Zinsen, weitere Entnahmen, Gebühr oder Inflation; kein Hintergrundauftrag und keine automatische Überweisung.
 - Berechnet verbleibende Cent, nötige volle Monate und den ersten Tag des rechnerischen Zielmonats; optionaler Wunschdatum-Vergleich. Sehr langfristige Prognosen (>100 Jahre) bekommen keine konkrete Datumsbehauptung.
 - Planänderungen beeinflussen weder die echte Buchhaltung noch Sparhistorie oder aktuellen Sparstand. Der optionale Wert reist im bestehenden Keystore-/HBK1-Datenformat mit; ältere Backups ohne Feld bleiben importierbar.
-- Debug-APK: versionCode 9, versionName 0.1. Für die neuen Änderungen sind abschließender CI-Lauf, Signatur-/Migrationstest und reale Gerätetests erforderlich.
+- Debug-APK: versionCode 10, versionName 0.1. Für die neuen Änderungen sind abschließender CI-Lauf, Signatur-/Migrationstest und reale Gerätetests erforderlich.
+
+
+## In-App-Fälligkeitserinnerungen (29.10.2026; Entwicklung, kein Release)
+
+- Bisherige jährliche Fixkosten erhalten optional Fälligkeitstag 1–31 und einen Vorlauf in Tagen. Im Februar und in 30-Tage-Monaten wird auf den letzten Monatstag begrenzt.
+- Die App zeigt offene, heutige und bis 30 Tage überfällige Termine beim Öffnen an. Das Abhaken ist monatsbezogen und bedeutet ausdrücklich keine Bankzahlung; echte Buchungen bleiben unberührt.
+- Erinnerungen laufen offline, aber **keine Android-Systembenachrichtigungen bei geschlossener App** und keine Hintergrundalarme. Derzeit keine neue Android-Berechtigung.
+- Alte Daten ohne Fälligkeit bleiben ohne Erinnerung; das Feld `fixedReminders` ist optional beim Altimport. Validierung für Fälligkeiten, eindeutige Monatsbestätigungen und Restore. Entfernen eines Fixkosteneintrags entfernt zugehörige Abhak-Daten.
+- Neue Debug-APK mit versionCode 10, versionName 0.1. Reale Gerätesicherung, Installationsupdate/Signatur und neue CI-Prüfung noch offen.

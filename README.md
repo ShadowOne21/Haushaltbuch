@@ -10,6 +10,7 @@ Technisch geprüfte Versionen und offene Android-Build-Punkte: [Build-Status](do
 ## Gegenwärtig implementiert
 - Lokale Einnahmen, Ausgaben, Kategorien und Monats-/Jahresansichten
 - Fixkosten und fixe Einnahmen je Jahr und Monatszeitraum
+- Optionale In-App-Zahlungserinnerungen für bestehende jährliche Fixkosten: Fälligkeitstag 1–31, Vorlauf 0–30 Tage, Anzeige für den aktuellen Zeitraum sowie monatlich getrenntes Abhaken. 29.–31. wird im kurzen Monat auf Monatsende begrenzt. Keine Systembenachrichtigung bei geschlossener App, kein Zahlungsauftrag oder doppelte Ausgabenbuchung. Status gehört zu verschlüsseltem Speicher und Backups.
 - Manuell verwaltete Bankkonten, Bargeld und Umbuchungen
 - Monatsbudgets und Ausgabenlimits je Kategorie und Monat mit Cent-genauer Berechnung, 80-%-Hinweis und Überschreitungswarnung. Ausgaben enthalten geplante Fixkosten und Netto-Buchungen ohne Umbuchungen; Limitdaten gehören zu den verschlüsselten App-Daten und HBK1-Backups.
 - Manuell verwaltete Sparziele: Name, Zielbetrag, Wunschdatum, gesparter Betrag, Fortschritt und Restbetrag. Datierte Einzahlungen und Entnahmen mit optionalen Notizen erscheinen in einer lokalen Historie. Vorherige Beträge ohne Historie bleiben als undatierter Anfangsbestand erhalten. Optionaler Monatssparplan je Ziel mit deterministischer Offline-Prognose (erste angenommene Zahlung am 1. des nächsten Monats, ohne Zinsen/Entnahmen). Keine automatische Kontobewegung, keine Doppelzählung. Die Daten werden verschlüsselt und mit HBK1 gesichert.
@@ -92,7 +93,7 @@ Die neuen Browser-Regressionstests simulieren die **Android-Bridges**; sie sind 
 
 ## Versions- und Update-Kompatibilität
 - `applicationId = com.shadow.haushaltsbuch.plus` (unverändert)
-- Aktueller Entwicklungsstand: `versionName = 0.1`, `versionCode = 9` (gestiegen für die neue Test-APK; muss bei weiteren Builds/Versionen weiter steigen).
+- Aktueller Entwicklungsstand: `versionName = 0.1`, `versionCode = 10` (gestiegen für die neue Test-APK; muss bei weiteren Builds/Versionen weiter steigen).
 - Nächste Entwicklungsnamen: `0.11`, `0.12`, `0.13`, …; erster stabiler Stand `1.0`.
 - Früher gab es separat erstellte Test-APKs mit anderen Versionsnamen (z. B. `4.0`).
 - **Originalsignatur fehlt in diesem GitHub-Repository.** Eine mit dem üblichen Debug-Schlüssel signierte APK ist **kein installierbares Update** über die alte Test-APK, auch wenn Paketkennung und versionCode stimmen. Vor Datenmigration: bestehende App sichern.
