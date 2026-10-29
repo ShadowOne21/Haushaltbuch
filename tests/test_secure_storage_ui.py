@@ -13,6 +13,9 @@ def load_app(page):
         '<script>'+(ASSETS/'assistant.js').read_text(encoding='utf-8')+'</script>')
     html=html.replace('<script src="finance-facts.js"></script>',
         '<script>'+(ASSETS/'finance-facts.js').read_text()+'</script>')
+    for name in ('monthly-budget.js','category-budget.js'):
+        html=html.replace('<script src="'+name+'"></script>',
+            '<script>'+(ASSETS/name).read_text(encoding='utf-8')+'</script>')
     logo=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode('ascii')
     html=html.replace('src="app_icon.png"', 'src="data:image/png;base64,'+logo+'"')
     page.set_content(html, wait_until='load')
