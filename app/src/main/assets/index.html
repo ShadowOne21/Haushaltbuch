@@ -25,6 +25,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <section id="pg-overview" class="page active">
  <div class="dash-head"><h2 style="font-size:19px;margin:0">Jahresübersicht</h2><div class="year-actions"><button onclick="chooseYear(year-1)" aria-label="Vorjahr">‹</button><input type="number" id="yearInput" min="1900" max="9999" aria-label="Jahr auswählen"><button onclick="chooseYear(year+1)" aria-label="Nächstes Jahr">›</button></div></div>
  <div id="overviewCards" class="cards"></div>
+ <div class="panel"><div class="row"><h2>Sparziele</h2><button type="button" class="btn secondary small" onclick="navigate('goals')">Ansehen</button></div><p class="sub">Gespartes verfolgen – getrennt von Buchungen und Kontoständen.</p></div>
  <div class="panel"><h2>Monate im Vergleich</h2><div class="year-list" id="yearTable"></div></div>
  <div class="panel"><h2>Ausgaben nach Kategorie</h2><p class="sub">Fixe und variable Ausgaben des gewählten Jahres. Fixe Beträge sind geplante Monatswerte.</p><div id="annualCategories"></div></div>
 </section>
@@ -92,8 +93,15 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
  <p class="chat-caption">Geprüfte Finanzbeträge stammen ausschließlich aus den lokalen Berechnungen. Generierte Erklärungen sind separat markiert und können Fehler enthalten. Der Chatverlauf wird nicht gespeichert; keine Internetübertragung.</p>
  </div>
 </section>
+<section id="pg-goals" class="page">
+ <div class="row" style="margin-bottom:14px"><h2 style="font-size:19px;margin:0">Meine Sparziele</h2><button type="button" class="btn secondary small" onclick="navigate('more')">Zurück</button></div>
+ <div class="panel"><p class="sub">Du verfolgst den gesparten Betrag manuell und vollständig offline. Änderungen hier verändern keine Kontostände, Buchungen oder Auswertungen.</p>
+ <button type="button" class="btn full" onclick="openSavingsGoal()">+ Neues Sparziel</button></div>
+ <div id="savingsGoalsList" aria-live="polite"></div>
+</section>
 <section id="pg-more" class="page">
  <h2 style="font-size:19px;margin:3px 0 14px">Kategorien & Sicherung</h2>
+ <div class="panel"><div class="row"><h2>Sparziele</h2><button type="button" class="btn secondary small" onclick="navigate('goals')">Öffnen</button></div><p class="sub">Ziele planen, Sparfortschritt manuell aktualisieren und den Restbetrag sehen.</p></div>
  <div class="panel"><h2>Kategorien</h2><div id="categoryCatalog"></div></div>
  <div class="panel"><h2>Datensicherung</h2><p class="sub">Verschlüsselte Sicherungen enthalten auch Kontodaten. Bewahre dein Sicherungspasswort außerhalb der App auf. Ohne Passwort ist eine Wiederherstellung nicht möglich.</p><div class="stack"><button class="btn secondary full" onclick="openEncryptedBackup()">Verschlüsselte Sicherung erstellen</button><button class="btn secondary full" onclick="openEncryptedImport()">Verschlüsselte Sicherung wiederherstellen</button><button class="btn secondary full" onclick="openAutomaticBackup()">Automatische Sicherung einstellen</button><div id="autoBackupStatus" class="sub" aria-live="polite">Noch nicht eingerichtet</div><button class="btn ghost full" onclick="openImport()">Altes JSON-Backup importieren (unverschlüsselt)</button><button class="btn secondary full" onclick="exportCSV()">CSV exportieren (unverschlüsselt)</button></div><p class="sub">Automatische Sicherungen werden von Android ausgeführt und können später als zur gewählten Uhrzeit erfolgen. Nur die in der aktuellen Konfiguration automatisch erfassten Dateien werden nach einer erfolgreich überprüften neuen Sicherung auf die gewählte Anzahl begrenzt. Andere Dateien und ältere Sicherungskonfigurationen bleiben unangetastet. CSV-Dateien sind unverschlüsselt.</p></div>
  <div class="panel"><h2>Über diese App</h2><p class="sub">Offline-Haushaltsbuch, unbegrenzte Jahresauswahl, jährliche Fixbeträge, manuelle Bankkonten und Umbuchungen. Keine automatische Bankverbindung, keine Internetberechtigung. Lokaler Finanzassistent mit regelbasierter Spracherkennung; ein großes Offline-Sprachmodell ist noch nicht enthalten.</p></div>
@@ -105,6 +113,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <script src="finance-facts.js"></script>
 <script src="monthly-budget.js"></script>
 <script src="category-budget.js"></script>
+<script src="savings-goals.js"></script>
 <script>'use strict';
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const SUBS={
@@ -140,7 +149,7 @@ const SECURE_MIGRATION_FLAG='de.haushaltsbuch.secure.migrated';
 const nativeSecureStore=window.HaushaltsSecureStore && typeof window.HaushaltsSecureStore.read==='function'
     && typeof window.HaushaltsSecureStore.write==='function' ? window.HaushaltsSecureStore : null;
 let storageBlocked=false;
-const DEFAULT=()=>({schema:2,fixedExpenses:[],fixedIncome:[],entries:[],accounts:[],budgets:[],categoryBudgets:[]});
+const DEFAULT=()=>({schema:2,fixedExpenses:[],fixedIncome:[],entries:[],accounts:[],budgets:[],categoryBudgets:[],savingsGoals:[]});
 const $=id=>document.getElementById(id);
 const euro=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(Number(n)||0);
 const num=x=>Number(x)||0;
@@ -184,8 +193,17 @@ try{
   if(Number(p.schema)!==2){
    try{if(!nativeSecureStore && !localStorage.getItem(LEGACY_COPY))localStorage.setItem(LEGACY_COPY,raw)}catch(_){}
    data={schema:2,entries:p.entries.map(e=>({...e})),fixedExpenses:p.fixedExpenses.map(f=>({...f,year:year})),fixedIncome:p.fixedIncome.map(f=>({...f,year:year})),accounts:[]};
-  }else data={...DEFAULT(),...p,accounts:Array.isArray(p.accounts)?p.accounts:[],budgets:Array.isArray(p.budgets)?p.budgets:[],categoryBudgets:Array.isArray(p.categoryBudgets)?p.categoryBudgets:[]};
+  }else {
+   if(p.savingsGoals!==undefined&&!Array.isArray(p.savingsGoals))
+    throw Error('Ungültige Sparziel-Daten');
+   data={...DEFAULT(),...p,accounts:Array.isArray(p.accounts)?p.accounts:[],
+    budgets:Array.isArray(p.budgets)?p.budgets:[],
+    categoryBudgets:Array.isArray(p.categoryBudgets)?p.categoryBudgets:[],
+    savingsGoals:Array.isArray(p.savingsGoals)?p.savingsGoals:[]};
+  }
  }
+ if(!window.SavingsGoals.validateAll(data.savingsGoals))
+  throw Error('Ungültige Sparziele im Speicher – Wiederherstellung prüfen');
  // A malformed budget must not be silently overwritten when saving later.
  if(data.budgets.length>12000||!data.budgets.every(window.MonthlyBudget.validRecord)
   ||data.categoryBudgets.length>12000
@@ -436,9 +454,119 @@ function renderAccounts(){let total=data.accounts.reduce((s,a)=>s+accountBalance
  $('accountList').innerHTML=data.accounts.length?data.accounts.map(a=>`<div class="item"><div style="flex:1;min-width:0"><div class="main">${esc(a.name)}</div><div class="minor">${a.kind==='bank'?esc(a.bankName||'Bankkonto')+(a.iban?' · IBAN •••• '+esc(a.iban.slice(-4)):''):'Bargeld'} </div></div><span class="amount">${euro(accountBalance(a.id))}</span><button class="mini-menu" aria-label="Konto bearbeiten oder löschen" onclick="openAccount('${esc(a.id)}')">⋮</button></div>`).join(''):'<div class="empty">Füge dein Girokonto oder deine Geldtasche hinzu.</div>';
  const list=data.entries.filter(e=>e.type==='transfer').slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
  $('transferList').innerHTML=list.length?list.map(e=>`<div class="item"><div style="flex:1"><div class="main">${esc(accountName(e.fromAccountId))} → ${esc(accountName(e.toAccountId))}</div><div class="minor">${esc(e.date)}</div></div><span class="amount">${euro(e.amount)}</span><button class="mini-menu" aria-label="Umbuchung bearbeiten" onclick="editTransaction('${esc(e.id)}')">⋮</button></div>`).join(''):'<div class="empty">Noch keine Umbuchungen.</div>';}
+
+function renderSavingsGoals(){
+ const container=$('savingsGoalsList');
+ if(!container)return;
+ if(storageBlocked){container.textContent='Sparziele wegen Speicherfehler gesperrt';return}
+ if(!data.savingsGoals.length){
+  container.innerHTML='<div class="panel"><div class="empty">Noch keine Sparziele angelegt.</div></div>';
+  return;
+ }
+ container.innerHTML=data.savingsGoals.map(goal=>{
+  const result=window.SavingsGoals.progress(goal);
+  if(result.error)return '<div class="panel"><p class="danger">Sparziel konnte nicht gelesen werden.</p></div>';
+  const due=goal.targetDate?'<div class="minor">Wunschdatum: '+esc(goal.targetDate.split('-').reverse().join('.'))+'</div>':'';
+  return '<div class="panel"><div class="row"><h2>'+esc(goal.name)+'</h2>'
+   +(result.reached?'<span class="pill">Ziel erreicht</span>':'')+'</div>'
+   +'<div class="row"><span>Gespart: <strong>'+euro(result.savedCents/100)+'</strong></span>'
+   +'<span>Ziel: '+euro(result.targetCents/100)+'</span></div>'
+   +'<div class="barline" role="progressbar" aria-label="Sparfortschritt"'
+   +' aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+result.percent+'">'
+   +'<span style="width:'+result.percent+'%"></span></div>'
+   +'<div class="minor">'+result.percent+' % erreicht · '
+   +(result.reached?'Zielbetrag erreicht':euro(result.remainingCents/100)+' fehlen')+'</div>'
+   +due+'<div class="actions">'
+   +'<button type="button" class="btn secondary small" data-goal-action="adjust" data-goal-id="'+esc(goal.id)+'">Betrag ändern</button>'
+   +'<button type="button" class="btn ghost small" data-goal-action="edit" data-goal-id="'+esc(goal.id)+'">Bearbeiten</button>'
+   +'<button type="button" class="btn ghost small" data-goal-action="delete" data-goal-id="'+esc(goal.id)+'">Löschen</button>'
+   +'</div></div>';
+ }).join('');
+}
+function openSavingsGoal(id=null){
+ if(storageBlocked){toast('Speicherzugriff ist gesperrt');return}
+ const current=id?data.savingsGoals.find(g=>g.id===id):null;
+ if(id&&!current){toast('Sparziel nicht gefunden');return}
+ modal('<h2>'+(current?'Sparziel bearbeiten':'Neues Sparziel')+'</h2>'
+  +'<form id="savingsGoalForm" class="stack"><div class="field"><label for="savingsGoalName">Bezeichnung</label>'
+  +'<input id="savingsGoalName" maxlength="80" required value="'+esc(current?.name||'')+'" placeholder="z. B. Notreserve"></div>'
+  +'<div class="field"><label for="savingsGoalTarget">Zielbetrag (€)</label>'
+  +'<input id="savingsGoalTarget" type="text" inputmode="decimal" maxlength="12" required placeholder="z. B. 1000,00" value="'
+  +(current?(current.targetCents/100).toFixed(2).replace('.',','):'')+'"></div>'
+  +'<div class="field"><label for="savingsGoalDate">Wunschdatum (optional)</label>'
+  +'<input id="savingsGoalDate" type="date" value="'+esc(current?.targetDate||'')+'"></div>'
+  +'<p class="sub">Das Sparziel wird lokal gespeichert. Es wird kein Geld zwischen Konten bewegt.</p>'
+  +'<button type="submit" class="btn">'+(current?'Änderungen speichern':'Sparziel anlegen')+'</button>'
+  +'<button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button></form>');
+ $('savingsGoalForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const name=$('savingsGoalName').value.trim();
+  const targetCents=window.MonthlyBudget.parseAmount($('savingsGoalTarget').value);
+  const targetDate=$('savingsGoalDate').value;
+  if(!name||name.length>80||targetCents===null||!window.SavingsGoals.validDate(targetDate)){
+   toast('Name, Betrag und Datum prüfen');return;
+  }
+  if(!transaction(()=>{
+   data.savingsGoals=current
+    ?window.SavingsGoals.update(data.savingsGoals,current.id,name,targetCents,targetDate)
+    :window.SavingsGoals.create(data.savingsGoals,uid(),name,targetCents,targetDate);
+  }))return;
+  closeModal();renderSavingsGoals();toast('Sparziel gespeichert');
+ });
+}
+function adjustSavingsGoal(id){
+ if(storageBlocked)return;
+ const goal=data.savingsGoals.find(g=>g.id===id);
+ if(!goal)return;
+ modal('<h2>Gesparten Betrag ändern</h2><p class="sub">'+esc(goal.name)
+  +' · aktuell '+euro(goal.savedCents/100)
+  +'. Dies ist nur eine manuelle Fortschrittsnotiz – keine Kontobuchung.</p>'
+  +'<form id="savingsAdjustForm" class="stack"><div class="field">'
+  +'<label for="savingsAdjustType">Änderung</label><select id="savingsAdjustType">'
+  +'<option value="add">Gesparten Betrag erhöhen</option>'
+  +'<option value="withdraw">Gesparten Betrag verringern</option></select></div>'
+  +'<div class="field"><label for="savingsAdjustAmount">Betrag (€)</label>'
+  +'<input id="savingsAdjustAmount" type="text" inputmode="decimal" required maxlength="12"'
+  +' placeholder="z. B. 50,00"></div>'
+  +'<button type="submit" class="btn">Änderung bestätigen</button>'
+  +'<button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button></form>');
+ $('savingsAdjustForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const amount=window.MonthlyBudget.parseAmount($('savingsAdjustAmount').value);
+  if(amount===null){toast('Gültigen Betrag eingeben');return}
+  const delta=$('savingsAdjustType').value==='withdraw'?-amount:amount;
+  const updated=goal.savedCents+delta;
+  if(updated<0||updated>200000000){toast('Betrag außerhalb des zulässigen Bereichs');return}
+  if(!transaction(()=>{data.savingsGoals=window.SavingsGoals.adjust(data.savingsGoals,id,delta)}))return;
+  closeModal();renderSavingsGoals();toast('Sparfortschritt aktualisiert');
+ });
+}
+function deleteSavingsGoal(id){
+ if(storageBlocked)return;
+ const goal=data.savingsGoals.find(g=>g.id===id);
+ if(!goal)return;
+ modal('<h2>Sparziel löschen?</h2><p>'+esc(goal.name)+'</p>'
+  +'<p class="danger-text">Der manuelle Sparfortschritt wird dauerhaft entfernt. Konten und Buchungen bleiben unverändert.</p>'
+  +'<div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button>'
+  +'<button type="button" class="btn danger" id="confirmDeleteSavingsGoal">Ja, löschen</button></div>');
+ $('confirmDeleteSavingsGoal').addEventListener('click',()=>{
+  if(!transaction(()=>{data.savingsGoals=window.SavingsGoals.remove(data.savingsGoals,id)}))return;
+  closeModal();renderSavingsGoals();toast('Sparziel gelöscht');
+ });
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-goal-action]');
+ if(!button)return;
+ const id=button.dataset.goalId;
+ if(!/^[A-Za-z0-9_-]{1,90}$/.test(id||''))return;
+ if(button.dataset.goalAction==='edit')openSavingsGoal(id);
+ else if(button.dataset.goalAction==='adjust')adjustSavingsGoal(id);
+ else if(button.dataset.goalAction==='delete')deleteSavingsGoal(id);
+});
+
 function renderMore(){$('categoryCatalog').innerHTML=`<div class="row"><strong>Ausgaben</strong><span class="pill">${Object.keys(SUBS).length} Kategorien</span></div><div class="tags" style="margin-top:10px">${Object.keys(SUBS).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div><div class="row" style="margin-top:16px"><strong>Einnahmen</strong><span class="pill">${Object.keys(INC).length} Kategorien</span></div><div class="tags" style="margin-top:10px">${Object.keys(INC).map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div>`;renderAutomaticBackupStatus()}
-function render(){if(page==='overview')renderOverview();if(page==='month')renderMonth();if(page==='fixed')renderFixed();if(page==='accounts')renderAccounts();if(page==='more')renderMore();if(page==='ai')renderAI();}
-function navigate(p){page=p;if(p==='add')updateAccountOptions();document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id==='pg-'+p));document.querySelectorAll('#nav button').forEach(el=>el.classList.toggle('selected',el.dataset.page===p));scrollTo(0,0);render()}
+function render(){if(page==='overview')renderOverview();if(page==='month')renderMonth();if(page==='fixed')renderFixed();if(page==='accounts')renderAccounts();if(page==='goals')renderSavingsGoals();if(page==='more')renderMore();if(page==='ai')renderAI();}
+function navigate(p){page=p;if(p==='add')updateAccountOptions();document.querySelectorAll('.page').forEach(el=>el.classList.toggle('active',el.id==='pg-'+p));document.querySelectorAll('#nav button').forEach(el=>el.classList.toggle('selected',el.dataset.page===(p==='goals'?'more':p)));scrollTo(0,0);render()}
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 function chooseYear(x){if(!validYear(x)){toast('Jahr zwischen 1900 und 9999 wählen');yearControls();return}year=Number(x);render();}
 for(const id of ['yearInput','monthYearInput','fixedYearInput'])$(id).addEventListener('change',e=>chooseYear(e.target.value));
@@ -584,11 +712,11 @@ function onEncryptedBackupLoaded(content){
 function copyText(){const e=$('backupText');e.focus();e.select();try{let ok=document.execCommand('copy');toast(ok?'Text kopiert':'Bitte manuell kopieren')}catch(_){toast('Bitte manuell kopieren')}}
 function openImport(){modal(`<h2>Sicherung wiederherstellen</h2><p class="sub danger-text">Alle aktuellen Einträge werden ersetzt. Sichere sie vorher.</p><textarea id="importText" rows="10" placeholder="Sicherungstext hier einfügen"></textarea><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="verifyImport()">Prüfen</button></div>`)}
 let importPending=null, importPendingEncrypted=false;
-function verifyImport(encryptedPlaintext){try{const x=JSON.parse(typeof encryptedPlaintext==='string'?encryptedPlaintext:$('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');if(x.budgets!==undefined&&(!Array.isArray(x.budgets)||x.budgets.length>12000||!x.budgets.every(window.MonthlyBudget.validRecord)))throw Error('Ungültige Monatsbudgets');if(x.categoryBudgets!==undefined&&(!Array.isArray(x.categoryBudgets)||x.categoryBudgets.length>12000||!x.categoryBudgets.every(window.CategoryBudget.validRecord)))throw Error('Ungültige Kategorienbudgets');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
+function verifyImport(encryptedPlaintext){try{const x=JSON.parse(typeof encryptedPlaintext==='string'?encryptedPlaintext:$('importText').value);if(!x||!Array.isArray(x.entries)||!Array.isArray(x.fixedExpenses)||!Array.isArray(x.fixedIncome))throw Error('Ungültige Sicherung');if(x.entries.length>200000||x.fixedExpenses.length>5000||x.fixedIncome.length>5000||(x.accounts?.length||0)>1000)throw Error('Zu viele Daten');if(x.budgets!==undefined&&(!Array.isArray(x.budgets)||x.budgets.length>12000||!x.budgets.every(window.MonthlyBudget.validRecord)))throw Error('Ungültige Monatsbudgets');if(x.categoryBudgets!==undefined&&(!Array.isArray(x.categoryBudgets)||x.categoryBudgets.length>12000||!x.categoryBudgets.every(window.CategoryBudget.validRecord)))throw Error('Ungültige Kategorienbudgets');if(x.savingsGoals!==undefined&&!window.SavingsGoals.validateAll(x.savingsGoals))throw Error('Ungültige Sparziele');for(const e of x.entries){if(!validDate(e.date)||!['expense','income','refund','transfer'].includes(e.type)||!Number.isFinite(Number(e.amount))||num(e.amount)<=0||!/^[a-zA-Z0-9_-]{1,90}$/.test(e.id||''))throw Error('Ungültige Buchung')}
  for(const f of [...x.fixedExpenses,...x.fixedIncome]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(f.id||'')||!Number.isFinite(Number(f.amount))||num(f.amount)<=0||typeof f.name!=='string'||f.name.length>120)throw Error('Ungültiger Fixbetrag')}
  for(const a of x.accounts||[]){if(!/^[a-zA-Z0-9_-]{1,90}$/.test(a.id||'')||typeof a.name!=='string'||a.name.length>90||!Number.isFinite(Number(a.openingBalance)))throw Error('Ungültiges Konto')}
- const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[],budgets:Array.isArray(x.budgets)?x.budgets:[],categoryBudgets:Array.isArray(x.categoryBudgets)?x.categoryBudgets:[]};importPending=newData;importPendingEncrypted=typeof encryptedPlaintext==='string';
- modal(`<h2>Wirklich wiederherstellen?</h2><p>Es werden ${newData.entries.length} Buchungen, ${newData.fixedExpenses.length+newData.fixedIncome.length} Fixbeträge, ${newData.accounts.length} Konten, ${newData.budgets.length} Monatsbudgets und ${newData.categoryBudgets.length} Kategorienbudgets importiert. Die aktuellen Daten werden überschrieben.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="restoreConfirmed()">Ja, ersetzen</button></div>`)}catch(err){toast('Importfehler: '+err.message)}}
+ const newData={schema:2,entries:x.entries,fixedExpenses:x.fixedExpenses.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),fixedIncome:x.fixedIncome.map(f=>({...f,year:validYear(f.year)?Number(f.year):year,startMonth:Number(f.startMonth)||1,endMonth:Number(f.endMonth)||12})),accounts:Array.isArray(x.accounts)?x.accounts:[],budgets:Array.isArray(x.budgets)?x.budgets:[],categoryBudgets:Array.isArray(x.categoryBudgets)?x.categoryBudgets:[],savingsGoals:Array.isArray(x.savingsGoals)?x.savingsGoals:[]};importPending=newData;importPendingEncrypted=typeof encryptedPlaintext==='string';
+ modal(`<h2>Wirklich wiederherstellen?</h2><p>Es werden ${newData.entries.length} Buchungen, ${newData.fixedExpenses.length+newData.fixedIncome.length} Fixbeträge, ${newData.accounts.length} Konten, ${newData.budgets.length} Monatsbudgets und ${newData.categoryBudgets.length} Kategorienbudgets und ${newData.savingsGoals.length} Sparziele importiert. Die aktuellen Daten werden überschrieben.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">Abbrechen</button><button class="btn danger" onclick="restoreConfirmed()">Ja, ersetzen</button></div>`)}catch(err){toast('Importfehler: '+err.message)}}
 function restoreConfirmed(){
  if(!importPending)return;
  const copy=importPending;
