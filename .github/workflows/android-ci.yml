@@ -40,7 +40,9 @@ jobs:
         run: |
           node --check app/src/main/assets/assistant.js
           node --check app/src/main/assets/finance-facts.js
+          node --check app/src/main/assets/monthly-budget.js
           node tests/test_finance_facts.cjs
+          node tests/test_monthly_budget.cjs
           node tests/test_assistant_intents.cjs
       - name: Inline HTML script syntax
         run: |
