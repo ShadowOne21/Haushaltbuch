@@ -42,6 +42,8 @@ jobs:
           node --check app/src/main/assets/finance-facts.js
           node --check app/src/main/assets/monthly-budget.js
           node --check app/src/main/assets/category-budget.js
+          node --check app/src/main/assets/savings-goals.js
+          node tests/test_savings_goals.cjs
           node tests/test_finance_facts.cjs
           node tests/test_monthly_budget.cjs
           node tests/test_category_budget.cjs
@@ -200,6 +202,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Financial reporting and category views
         run: python -m unittest discover -s tests -p test_offline_ui.py -v
+      - name: Savings goals offline browser regression
+        run: python -m unittest discover -s tests -p test_savings_goals_ui.py -v
       - name: Secure storage and encrypted backup UI
         run: python -m unittest discover -s tests -p test_secure_storage_ui.py -v
       - name: Local on-device AI UI safeguards

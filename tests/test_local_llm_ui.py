@@ -9,7 +9,7 @@ ASSETS=ROOT/'app/src/main/assets'
 
 def render_with_inline_scripts(page):
     html=(ASSETS/'index.html').read_text(encoding='utf-8')
-    for name in ('assistant.js','finance-facts.js','monthly-budget.js','category-budget.js'):
+    for name in ('assistant.js','finance-facts.js','monthly-budget.js','category-budget.js','savings-goals.js'):
         html=html.replace('<script src="'+name+'"></script>',
             '<script>'+(ASSETS/name).read_text(encoding='utf-8')+'</script>')
     icon=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode()
