@@ -284,6 +284,18 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("manager.isDeviceSecure()",lock)
         self.assertIn("assumeFalse(",lock)
 
+    def test_optional_native_llm_without_model_is_fail_closed(self):
+        source=(ROOT/'app/src/androidTest/java/com/shadow/haushaltsbuch/LocalLlmInstrumentedTest.java').read_text()
+        ci=(ROOT/'.github/workflows/android-ci.yml').read_text()
+        self.assertIn('LocalLlmInstrumentedTest',ci)
+        self.assertIn('new OfflineLlmManager(isolated)',source)
+        self.assertIn('llm.generate(',source)
+        self.assertIn('llm.importModel(',source)
+        self.assertIn('assertFalse(accepted.get())',source)
+        self.assertIn('https://example.com/',source)
+        self.assertIn('CountDownLatch',source)
+        self.assertIn('llm.shutdown()',source)
+
     def test_disposable_emulator_with_device_pin_stays_locked(self):
         ci=(ROOT/'.github/workflows/android-ci.yml').read_text()
         script=(ROOT/'tests/run_android_pin_lock.sh').read_text()

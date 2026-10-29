@@ -132,7 +132,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle --no-daemon :app:connectedDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.shadow.haushaltsbuch.SecureStorageInstrumentedTest,com.shadow.haushaltsbuch.AppLockInstrumentedTest
+          script: gradle --no-daemon :app:connectedDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.shadow.haushaltsbuch.SecureStorageInstrumentedTest,com.shadow.haushaltsbuch.AppLockInstrumentedTest,com.shadow.haushaltsbuch.LocalLlmInstrumentedTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
