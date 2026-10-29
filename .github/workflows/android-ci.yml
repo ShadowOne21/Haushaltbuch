@@ -43,7 +43,9 @@ jobs:
           node --check app/src/main/assets/monthly-budget.js
           node --check app/src/main/assets/category-budget.js
           node --check app/src/main/assets/savings-goals.js
+          node --check app/src/main/assets/savings-forecast.js
           node tests/test_savings_goals.cjs
+          node tests/test_savings_forecast.cjs
           node tests/test_finance_facts.cjs
           node tests/test_monthly_budget.cjs
           node tests/test_category_budget.cjs

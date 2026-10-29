@@ -13,7 +13,7 @@ def load_app(page):
         '<script>'+(ASSETS/'assistant.js').read_text(encoding='utf-8')+'</script>')
     html=html.replace('<script src="finance-facts.js"></script>',
         '<script>'+(ASSETS/'finance-facts.js').read_text()+'</script>')
-    for name in ('monthly-budget.js','category-budget.js','savings-goals.js'):
+    for name in ('monthly-budget.js','category-budget.js','savings-goals.js','savings-forecast.js'):
         html=html.replace('<script src="'+name+'"></script>',
             '<script>'+(ASSETS/name).read_text(encoding='utf-8')+'</script>')
     logo=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode('ascii')

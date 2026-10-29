@@ -11,7 +11,7 @@ class SavingsGoalsUiTests(unittest.TestCase):
     def test_goals_and_old_backup(self):
         html=(ASSETS/'index.html').read_text(encoding='utf-8')
         for name in ('assistant.js','finance-facts.js','monthly-budget.js',
-                     'category-budget.js','savings-goals.js'):
+                     'category-budget.js','savings-goals.js','savings-forecast.js'):
             html=html.replace('<script src="'+name+'"></script>',
                 '<script>'+(ASSETS/name).read_text(encoding='utf-8')+'</script>')
         logo=base64.b64encode((ASSETS/'app_icon.png').read_bytes()).decode('ascii')
@@ -42,6 +42,13 @@ class SavingsGoalsUiTests(unittest.TestCase):
                 page.locator('#savingsGoalForm button[type="submit"]').click()
                 self.assertIn('Notreserve',page.locator('#savingsGoalsList').inner_text())
                 self.assertIn('1.000,00',page.locator('#savingsGoalsList').inner_text())
+                self.assertIn('Noch keine monatliche Sparrate',page.locator('#savingsGoalsList').inner_text())
+                page.locator('[data-goal-action="plan"]').click()
+                page.locator('#savingsPlanAmount').fill('100,00')
+                page.locator('#savingsPlanForm button[type="submit"]').click()
+                self.assertIn('Geplante Sparrate: 100,00',page.locator('#savingsGoalsList').inner_text())
+                self.assertIn('Voraussichtlich erreicht:',page.locator('#savingsGoalsList').inner_text())
+                self.assertIn('10 Monate',page.locator('#savingsGoalsList').inner_text())
                 page.locator('[data-goal-action="adjust"]').click()
                 page.locator('#savingsAdjustAmount').fill('250,25')
                 page.locator('#savingsAdjustDate').fill('2026-10-10')
@@ -75,6 +82,7 @@ class SavingsGoalsUiTests(unittest.TestCase):
                 })""")
                 self.assertEqual(saved['goal']['savedCents'],20000)
                 self.assertEqual(saved['goal']['targetCents'],200000)
+                self.assertEqual(saved['goal']['monthlyPlanCents'],10000)
                 self.assertEqual(saved['goal']['openingCents'],0)
                 self.assertEqual(len(saved['goal']['movements']),2)
                 self.assertEqual(saved['goal']['movements'][0]['deltaCents'],25025)
@@ -120,6 +128,16 @@ class SavingsGoalsUiTests(unittest.TestCase):
                 page.locator('#savingsAdjustForm button[type="submit"]').click()
                 self.assertEqual(page.evaluate('data.savingsGoals[0].savedCents'),20000)
                 self.assertEqual(page.evaluate('data.savingsGoals[0].openingCents'),18000)
+                self.assertIn('Noch keine monatliche Sparrate',
+                    page.locator('#savingsGoalsList').inner_text())
+                page.locator('[data-goal-action="plan"]').click()
+                page.locator('#savingsPlanAmount').fill('25,00')
+                page.locator('#savingsPlanForm button[type="submit"]').click()
+                self.assertEqual(page.evaluate('data.savingsGoals[0].monthlyPlanCents'),2500)
+                page.locator('[data-goal-action="plan"]').click()
+                page.locator('#removeSavingsPlan').click()
+                self.assertEqual(page.evaluate('data.savingsGoals[0].monthlyPlanCents'),0)
+                self.assertEqual(page.evaluate('data.savingsGoals[0].savedCents'),20000)
                 self.assertEqual(page.evaluate('data.savingsGoals[0].movements.length'),1)
                 self.assertEqual(page.evaluate('data.entries.length'),0)
                 # Tampered movement totals must be rejected before restoration.

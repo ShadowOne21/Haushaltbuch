@@ -95,7 +95,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 </section>
 <section id="pg-goals" class="page">
  <div class="row" style="margin-bottom:14px"><h2 style="font-size:19px;margin:0">Meine Sparziele</h2><button type="button" class="btn secondary small" onclick="navigate('more')">Zurück</button></div>
- <div class="panel"><p class="sub">Du verfolgst den gesparten Betrag manuell und vollständig offline. Einzahlungen und Entnahmen erscheinen mit Datum in der Historie, verändern aber keine Kontostände, Buchungen oder Auswertungen.</p>
+ <div class="panel"><p class="sub">Für eine Sparprognose kannst du je Ziel eine monatliche Sparrate wählen. Die Prognose ist unverbindlich, beginnt rechnerisch am Ersten des Folgemonats und löst keine Buchungen aus.</p><p class="sub">Du verfolgst den gesparten Betrag manuell und vollständig offline. Einzahlungen und Entnahmen erscheinen mit Datum in der Historie, verändern aber keine Kontostände, Buchungen oder Auswertungen.</p>
  <button type="button" class="btn full" onclick="openSavingsGoal()">+ Neues Sparziel</button></div>
  <div id="savingsGoalsList" aria-live="polite"></div>
 </section>
@@ -114,6 +114,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 <script src="monthly-budget.js"></script>
 <script src="category-budget.js"></script>
 <script src="savings-goals.js"></script>
+<script src="savings-forecast.js"></script>
 <script>'use strict';
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const SUBS={
@@ -485,6 +486,55 @@ function openSavingsHistory(id){
   +'<div class="list">'+savingsHistoryLines(goal)+'</div>'
   +'<div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Schließen</button></div>');
 }
+function formatSavingsForecast(goal){
+ const plan=window.SavingsForecast.project(goal,today());
+ if(plan.status==='invalid')return '<p class="danger-text">Prognose derzeit nicht berechenbar.</p>';
+ if(plan.status==='reached')return '<div class="minor success">Sparziel erreicht.</div>';
+ if(plan.status==='no-plan')return '<div class="minor">Noch keine monatliche Sparrate eingestellt.</div>';
+ const rate='<div class="minor">Geplante Sparrate: '+euro(plan.monthlyCents/100)+' / Monat</div>';
+ if(plan.status==='too-far')return rate
+  +'<div class="minor">Mit dieser Sparrate liegt die Prognose mehr als 100 Jahre in der Zukunft.</div>';
+ const date=plan.estimatedDate.split('-').reverse().join('.');
+ const due=plan.onTime===null?''
+  :plan.onTime?'<div class="minor success">Wunschdatum rechnerisch erreichbar.</div>'
+   :'<div class="minor danger">Wunschdatum rechnerisch nicht erreichbar.</div>';
+ return rate+'<div class="main">Voraussichtlich erreicht: '+esc(date)
+  +' ('+plan.months+' '+(plan.months===1?'Monat':'Monate')+')</div>'+due;
+}
+function openSavingsPlan(id){
+ if(storageBlocked){toast('Speicherzugriff ist gesperrt');return}
+ const goal=data.savingsGoals.find(g=>g.id===id);
+ if(!goal)return;
+ const rate=goal.monthlyPlanCents||0;
+ modal('<h2>Sparprognose · '+esc(goal.name)+'</h2>'
+  +'<p class="sub">Wie viel möchtest du rechnerisch jeden Monat sparen? '
+  +'Die erste angenommene Einzahlung erfolgt am 1. des nächsten Monats. '
+  +'Keine automatische Überweisung oder Kontobuchung, keine Zinsen oder Entnahmen berücksichtigt.</p>'
+  +'<form id="savingsPlanForm" class="stack">'
+  +'<div class="field"><label for="savingsPlanAmount">Monatlicher Sparbetrag (€)</label>'
+  +'<input id="savingsPlanAmount" type="text" inputmode="decimal" required maxlength="12"'
+  +' placeholder="z. B. 100,00" value="'+(rate?(rate/100).toFixed(2).replace('.',','):'')+'"></div>'
+  +'<button class="btn" type="submit">Sparrate speichern</button>'
+  +'</form><div class="actions">'
+  +(rate?'<button type="button" class="btn ghost" id="removeSavingsPlan">Sparrate entfernen</button>':'')
+  +'<button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button></div>');
+ $('savingsPlanForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const cents=window.MonthlyBudget.parseAmount($('savingsPlanAmount').value);
+  if(cents===null){toast('Sparrate zwischen 0,01 € und 1.000.000 € eingeben');return}
+  if(!transaction(()=>{
+   data.savingsGoals=window.SavingsGoals.setMonthlyPlan(data.savingsGoals,id,cents);
+  }))return;
+  closeModal();renderSavingsGoals();toast('Sparrate für Prognose gespeichert');
+ });
+ if(rate)$('removeSavingsPlan').addEventListener('click',()=>{
+  if(!transaction(()=>{
+   data.savingsGoals=window.SavingsGoals.setMonthlyPlan(data.savingsGoals,id,0);
+  }))return;
+  closeModal();renderSavingsGoals();toast('Sparrate entfernt');
+ });
+}
+
 function renderSavingsGoals(){
  const container=$('savingsGoalsList');
  if(!container)return;
@@ -506,9 +556,11 @@ function renderSavingsGoals(){
    +'<span style="width:'+result.percent+'%"></span></div>'
    +'<div class="minor">'+result.percent+' % erreicht · '
    +(result.reached?'Zielbetrag erreicht':euro(result.remainingCents/100)+' fehlen')+'</div>'
-   +due+'<div class="minor">Historie: '+window.SavingsGoals.history(goal).movements.length+' datierte Einträge</div>'
+   +due+'<div class="minor" style="margin:8px 0">'+formatSavingsForecast(goal)+'</div>'
+   +'<div class="minor">Historie: '+window.SavingsGoals.history(goal).movements.length+' datierte Einträge</div>'
    +'<div class="actions">'
    +'<button type="button" class="btn secondary small" data-goal-action="adjust" data-goal-id="'+esc(goal.id)+'">Betrag ändern</button>'
+   +'<button type="button" class="btn ghost small" data-goal-action="plan" data-goal-id="'+esc(goal.id)+'">Sparrate</button>'
    +'<button type="button" class="btn ghost small" data-goal-action="history" data-goal-id="'+esc(goal.id)+'">Historie</button>'
    +'<button type="button" class="btn ghost small" data-goal-action="edit" data-goal-id="'+esc(goal.id)+'">Bearbeiten</button>'
    +'<button type="button" class="btn ghost small" data-goal-action="delete" data-goal-id="'+esc(goal.id)+'">Löschen</button>'
@@ -609,6 +661,7 @@ document.addEventListener('click',event=>{
  if(button.dataset.goalAction==='edit')openSavingsGoal(id);
  else if(button.dataset.goalAction==='adjust')adjustSavingsGoal(id);
  else if(button.dataset.goalAction==='history')openSavingsHistory(id);
+ else if(button.dataset.goalAction==='plan')openSavingsPlan(id);
  else if(button.dataset.goalAction==='delete')deleteSavingsGoal(id);
 });
 

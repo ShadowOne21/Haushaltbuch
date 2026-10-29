@@ -139,7 +139,7 @@ Siehe offizielle Android-Dokumentation: https://developer.android.com/develop/ba
 - Sparziele sind lokal gespeicherte Fortschrittsnotizen, keine Kontoübertragungen oder Finanzbuchungen.
 - Integer-Cent-Zielbetrag, gesparter Betrag und optionales Wunschdatum; bestehende verschlüsselte Speicherung und HBK1-Backup umfassen auch `savingsGoals`.
 - Ältere Schema-2-Backups ohne `savingsGoals` bleiben importierbar. Ungültige Sparziele sperren das Laden/den Import statt Daten still zu ersetzen.
-- `versionCode=8`, `versionName=0.1`. Signatur, Migration auf Altinstallationen und realer Gerätetest weiterhin offen.
+- `versionCode=9`, `versionName=0.1`. Signatur, Migration auf Altinstallationen und realer Gerätetest weiterhin offen.
 - CI-Ergebnis für diese Funktion ist gesondert zu bestätigen.
 
 
@@ -151,3 +151,11 @@ Siehe offizielle Android-Dokumentation: https://developer.android.com/develop/ba
 - Datenmodell validiert den rekonstruierten Endbestand und weist doppelte IDs, ungültige Daten, übermäßige History sowie negative Zwischenbestände zurück. Import/Start werden bei ungültigem Ledger abgebrochen.
 - Sparzieländerungen sind von echten Buchungen und Kontobewegungen getrennt. Bereits bestehender Keystore und HBK1 enthalten die History-Daten im bisherigen Schema 2.
 - Test-APK: versionCode 8, sichtbarer App-Name unverändert, kein Release. Echte Migration/Signatur-Kompatibilität weiterhin offen.
+
+
+## Sparziel-Prognose (29.10.2026; Entwicklung, nicht freigegeben)
+- Pro Sparziel ist eine optionale monatliche Sparrate in Integer-Cent speicherbar (0 = kein Plan), auch mit Altbeständen und vorhandener Historie.
+- Reine Offline-Prognose: ab dem 1. des nächsten Kalendermonats, konstante Zahlung je Monat, ohne Zinsen, weitere Entnahmen, Gebühr oder Inflation; kein Hintergrundauftrag und keine automatische Überweisung.
+- Berechnet verbleibende Cent, nötige volle Monate und den ersten Tag des rechnerischen Zielmonats; optionaler Wunschdatum-Vergleich. Sehr langfristige Prognosen (>100 Jahre) bekommen keine konkrete Datumsbehauptung.
+- Planänderungen beeinflussen weder die echte Buchhaltung noch Sparhistorie oder aktuellen Sparstand. Der optionale Wert reist im bestehenden Keystore-/HBK1-Datenformat mit; ältere Backups ohne Feld bleiben importierbar.
+- Debug-APK: versionCode 9, versionName 0.1. Für die neuen Änderungen sind abschließender CI-Lauf, Signatur-/Migrationstest und reale Gerätetests erforderlich.
