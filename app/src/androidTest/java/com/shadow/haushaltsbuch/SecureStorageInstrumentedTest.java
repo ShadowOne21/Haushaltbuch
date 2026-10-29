@@ -62,6 +62,17 @@ public final class SecureStorageInstrumentedTest {
         assertTrue("Native write must succeed on Android Keystore", store.write(privateFinance));
         assertEquals("OK:" + privateFinance, store.read());
 
+        // Reopening storage must keep the original key and encrypted data.
+        assertEquals("OK:" + privateFinance, new SecureStore(wrapped).read());
+
+        // Invalid/oversized writes must not replace the previous good file.
+        assertFalse("Null records must never replace stored finance data", store.write(null));
+        char[] oversized = new char[8 * 1024 * 1024 + 1];
+        java.util.Arrays.fill(oversized, 'X');
+        assertFalse("Oversized records must be rejected safely",
+                store.write(new String(oversized)));
+        assertEquals("OK:" + privateFinance, new SecureStore(wrapped).read());
+
         File disk = new File(sandbox, "haushaltsbuch.secure");
         byte[] first = Files.readAllBytes(disk.toPath());
         assertEquals('H', first[0]);
