@@ -95,7 +95,7 @@ img.brandicon{width:34px;height:34px;object-fit:cover;border-radius:9px;vertical
 </section>
 <section id="pg-goals" class="page">
  <div class="row" style="margin-bottom:14px"><h2 style="font-size:19px;margin:0">Meine Sparziele</h2><button type="button" class="btn secondary small" onclick="navigate('more')">Zurück</button></div>
- <div class="panel"><p class="sub">Du verfolgst den gesparten Betrag manuell und vollständig offline. Änderungen hier verändern keine Kontostände, Buchungen oder Auswertungen.</p>
+ <div class="panel"><p class="sub">Du verfolgst den gesparten Betrag manuell und vollständig offline. Einzahlungen und Entnahmen erscheinen mit Datum in der Historie, verändern aber keine Kontostände, Buchungen oder Auswertungen.</p>
  <button type="button" class="btn full" onclick="openSavingsGoal()">+ Neues Sparziel</button></div>
  <div id="savingsGoalsList" aria-live="polite"></div>
 </section>
@@ -455,6 +455,36 @@ function renderAccounts(){let total=data.accounts.reduce((s,a)=>s+accountBalance
  const list=data.entries.filter(e=>e.type==='transfer').slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
  $('transferList').innerHTML=list.length?list.map(e=>`<div class="item"><div style="flex:1"><div class="main">${esc(accountName(e.fromAccountId))} → ${esc(accountName(e.toAccountId))}</div><div class="minor">${esc(e.date)}</div></div><span class="amount">${euro(e.amount)}</span><button class="mini-menu" aria-label="Umbuchung bearbeiten" onclick="editTransaction('${esc(e.id)}')">⋮</button></div>`).join(''):'<div class="empty">Noch keine Umbuchungen.</div>';}
 
+function savingsHistoryLines(goal,limit=500){
+ const info=window.SavingsGoals.history(goal);
+ if(info.error)return '<p class="danger-text">Ungültige Sparhistorie.</p>';
+ const items=info.movements.slice().reverse().slice(0,limit);
+ let result=items.map(m=>'<div class="item"><div style="flex:1;min-width:0">'
+   +'<div class="main">'+esc(m.date.split('-').reverse().join('.'))+'</div>'
+   +'<div class="minor">'+esc(m.note||(m.deltaCents>0?'Einzahlung':'Entnahme'))+'</div>'
+   +'</div><strong class="'+(m.deltaCents<0?'danger':'success')+'">'
+   +(m.deltaCents<0?'−':'+')+euro(Math.abs(m.deltaCents)/100)+'</strong></div>').join('');
+ if(info.openingCents>0){
+  result+='<div class="item"><span class="main">Vorher gespart · Datum nicht bekannt</span>'
+   +'<strong>'+euro(info.openingCents/100)+'</strong></div>';
+ }
+ return result||'<div class="empty">Noch keine Bewegungen erfasst.</div>';
+}
+function openSavingsHistory(id){
+ if(storageBlocked)return;
+ const goal=data.savingsGoals.find(g=>g.id===id);
+ if(!goal)return;
+ const info=window.SavingsGoals.history(goal);
+ if(info.error){toast('Sparhistorie nicht lesbar');return}
+ modal('<h2>Sparhistorie · '+esc(goal.name)+'</h2>'
+  +'<p class="sub">Manuelle Einzahlungen und Entnahmen; keine echten Kontobuchungen. '
+  +'Vorhandene Altbeträge ohne Datum werden als Anfangsbestand geführt. '
+  +'Korrekturen erfasst du als neue Gegenbuchung.</p>'
+  +'<div class="category-detail-total">Aktuell gespart: <strong>'+euro(goal.savedCents/100)+'</strong>'
+  +' · '+info.movements.length+' datierte Einträge</div>'
+  +'<div class="list">'+savingsHistoryLines(goal)+'</div>'
+  +'<div class="actions"><button type="button" class="btn secondary" onclick="closeModal()">Schließen</button></div>');
+}
 function renderSavingsGoals(){
  const container=$('savingsGoalsList');
  if(!container)return;
@@ -476,8 +506,10 @@ function renderSavingsGoals(){
    +'<span style="width:'+result.percent+'%"></span></div>'
    +'<div class="minor">'+result.percent+' % erreicht · '
    +(result.reached?'Zielbetrag erreicht':euro(result.remainingCents/100)+' fehlen')+'</div>'
-   +due+'<div class="actions">'
+   +due+'<div class="minor">Historie: '+window.SavingsGoals.history(goal).movements.length+' datierte Einträge</div>'
+   +'<div class="actions">'
    +'<button type="button" class="btn secondary small" data-goal-action="adjust" data-goal-id="'+esc(goal.id)+'">Betrag ändern</button>'
+   +'<button type="button" class="btn ghost small" data-goal-action="history" data-goal-id="'+esc(goal.id)+'">Historie</button>'
    +'<button type="button" class="btn ghost small" data-goal-action="edit" data-goal-id="'+esc(goal.id)+'">Bearbeiten</button>'
    +'<button type="button" class="btn ghost small" data-goal-action="delete" data-goal-id="'+esc(goal.id)+'">Löschen</button>'
    +'</div></div>';
@@ -518,16 +550,25 @@ function adjustSavingsGoal(id){
  if(storageBlocked)return;
  const goal=data.savingsGoals.find(g=>g.id===id);
  if(!goal)return;
- modal('<h2>Gesparten Betrag ändern</h2><p class="sub">'+esc(goal.name)
+ if(window.SavingsGoals.history(goal).movements.length>=500){
+  toast('Maximale Anzahl von Sparbewegungen erreicht');return;
+ }
+ modal('<h2>Einzahlung oder Entnahme erfassen</h2><p class="sub">'+esc(goal.name)
   +' · aktuell '+euro(goal.savedCents/100)
-  +'. Dies ist nur eine manuelle Fortschrittsnotiz – keine Kontobuchung.</p>'
+  +'. Diese manuelle Sparnotiz verändert weder Konto noch Buchungssaldo.</p>'
   +'<form id="savingsAdjustForm" class="stack"><div class="field">'
   +'<label for="savingsAdjustType">Änderung</label><select id="savingsAdjustType">'
-  +'<option value="add">Gesparten Betrag erhöhen</option>'
-  +'<option value="withdraw">Gesparten Betrag verringern</option></select></div>'
+  +'<option value="add">Einzahlung</option>'
+  +'<option value="withdraw">Entnahme</option></select></div>'
   +'<div class="field"><label for="savingsAdjustAmount">Betrag (€)</label>'
   +'<input id="savingsAdjustAmount" type="text" inputmode="decimal" required maxlength="12"'
   +' placeholder="z. B. 50,00"></div>'
+  +'<div class="field"><label for="savingsAdjustDate">Datum der Bewegung</label>'
+  +'<input id="savingsAdjustDate" type="date" required value="'+today()+'"></div>'
+  +'<div class="field"><label for="savingsAdjustNote">Notiz (optional)</label>'
+  +'<input id="savingsAdjustNote" maxlength="120" autocomplete="off"'
+  +' placeholder="z. B. Bargeld zur Seite gelegt"></div>'
+  +'<p class="sub">Einträge bleiben in der Historie. Fehler bitte über eine neue Gegenbuchung korrigieren.</p>'
   +'<button type="submit" class="btn">Änderung bestätigen</button>'
   +'<button type="button" class="btn secondary" onclick="closeModal()">Abbrechen</button></form>');
  $('savingsAdjustForm').addEventListener('submit',event=>{
@@ -535,10 +576,16 @@ function adjustSavingsGoal(id){
   const amount=window.MonthlyBudget.parseAmount($('savingsAdjustAmount').value);
   if(amount===null){toast('Gültigen Betrag eingeben');return}
   const delta=$('savingsAdjustType').value==='withdraw'?-amount:amount;
+  const date=$('savingsAdjustDate').value,note=$('savingsAdjustNote').value.trim();
+  if(!date||!window.SavingsGoals.validDate(date)||note.length>120){
+   toast('Datum oder Notiz prüfen');return;
+  }
   const updated=goal.savedCents+delta;
   if(updated<0||updated>200000000){toast('Betrag außerhalb des zulässigen Bereichs');return}
-  if(!transaction(()=>{data.savingsGoals=window.SavingsGoals.adjust(data.savingsGoals,id,delta)}))return;
-  closeModal();renderSavingsGoals();toast('Sparfortschritt aktualisiert');
+  if(!transaction(()=>{
+   data.savingsGoals=window.SavingsGoals.adjust(data.savingsGoals,id,delta,date,note,uid());
+  }))return;
+  closeModal();renderSavingsGoals();toast('Sparbewegung in der Historie gespeichert');
  });
 }
 function deleteSavingsGoal(id){
@@ -561,6 +608,7 @@ document.addEventListener('click',event=>{
  if(!/^[A-Za-z0-9_-]{1,90}$/.test(id||''))return;
  if(button.dataset.goalAction==='edit')openSavingsGoal(id);
  else if(button.dataset.goalAction==='adjust')adjustSavingsGoal(id);
+ else if(button.dataset.goalAction==='history')openSavingsHistory(id);
  else if(button.dataset.goalAction==='delete')deleteSavingsGoal(id);
 });
 
