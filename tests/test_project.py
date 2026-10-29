@@ -284,6 +284,24 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("manager.isDeviceSecure()",lock)
         self.assertIn("assumeFalse(",lock)
 
+    def test_disposable_emulator_with_device_pin_stays_locked(self):
+        ci=(ROOT/'.github/workflows/android-ci.yml').read_text()
+        script=(ROOT/'tests/run_android_pin_lock.sh').read_text()
+        source=(ROOT/'app/src/androidTest/java/com/shadow/haushaltsbuch/AppLockWithPinInstrumentedTest.java').read_text()
+        self.assertIn('emulator_pin:',ci)
+        self.assertIn('bash tests/run_android_pin_lock.sh',ci)
+        self.assertIn('AppLockInstrumentedTest',ci)
+        self.assertIn('SecureStorageInstrumentedTest',ci)
+        self.assertIn('AppLockWithPinInstrumentedTest',script)
+        self.assertIn('CI:-',script)
+        self.assertIn('emulator-',script)
+        self.assertIn('locksettings set-pin',script)
+        self.assertIn('locksettings clear --old',script)
+        self.assertIn('manager.isDeviceSecure()',source)
+        self.assertIn('assertTrue("CI setup must enroll',source)
+        self.assertIn('containsWebView(root)',source)
+        self.assertIn('FLAG_SECURE',source)
+
     def test_sensitive_file_ignore_patterns(self):
         ignored=(ROOT/'.gitignore').read_text()
         for ext in ('*.jks','*.keystore','*.db','*.apk','*.hbk','*.litertlm','*.gguf'):
