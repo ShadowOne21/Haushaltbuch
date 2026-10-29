@@ -27,7 +27,7 @@ Ein erfolgreicher **Debug-Build ist kein Release**. Die Debug-Signatur kann vom 
 ## Bereits überprüft
 - Android-App-ID: `com.shadow.haushaltsbuch.plus` (unverändert).
 - App-Name: `Haushaltsbuch` (unverändert).
-- Versionsstand: `versionName=0.1`, `versionCode=5`.
+- Versionsstand: `versionName=0.1`, `versionCode=6` (neu im separaten Entwicklungsbranch mit Budgets; kein freigegebenes Update).
 - Kotlin 2.4.21 ist veröffentlicht und laut offizieller Kotlin-Kompatibilitätstabelle mit Gradle 8.10.2 sowie Android Gradle Plugin 8.7.3 vereinbar.
 - LiteRT-LM-Android 0.18.0 und WorkManager 2.11.2 sind veröffentlichte Bibliotheksversionen.
 - Die Kotlin-Engineinitialisierung liegt in einem einzelnen Hintergrund-Executor; `Engine.close()` wird nur nach erfolgreicher `initialize()` verwendet.

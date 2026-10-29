@@ -11,7 +11,7 @@ test -x "$AAPT" || { echo "Android aapt executable is missing" >&2; exit 1; }
 badge="$("$AAPT" dump badging "$APK")"
 permissions="$("$AAPT" dump permissions "$APK")"
 
-grep -Fq "package: name='com.shadow.haushaltsbuch.plus' versionCode='5' versionName='0.1'" <<<"$badge" \
+grep -Fq "package: name='com.shadow.haushaltsbuch.plus' versionCode='6' versionName='0.1'" <<<"$badge" \
     || { echo "APK identity/version does not match the development contract" >&2; exit 1; }
 grep -Fq "application-label:'Haushaltsbuch'" <<<"$badge" \
     || { echo "Visible app label changed" >&2; exit 1; }
@@ -23,7 +23,7 @@ if grep -Fq "android.permission.INTERNET" <<<"$permissions"; then
 fi
 
 files="$(unzip -Z -1 "$APK")"
-for required in assets/index.html assets/assistant.js assets/finance-facts.js; do
+for required in assets/index.html assets/assistant.js assets/finance-facts.js assets/monthly-budget.js assets/category-budget.js; do
     grep -Fxq "$required" <<<"$files" \
         || { echo "Missing bundled offline asset: $required" >&2; exit 1; }
 done

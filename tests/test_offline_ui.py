@@ -106,7 +106,7 @@ class FinanceRegressionTests(unittest.TestCase):
                 page.locator('#categoryBudgetCategory').select_option('Wohnen')
                 page.locator('#categoryBudgetAmount').fill('800,00')
                 page.locator('#categoryBudgetForm button[type="submit"]').click()
-                self.assertIn('Noch 100,00',page.locator('#categoryBudgetStatus').inner_text())
+                self.assertIn('Achtung: nur 100,00',page.locator('#categoryBudgetStatus').inner_text())
                 saved=page.evaluate("""() => JSON.parse(localStorage.getItem('de.haushaltsbuch.v1'))""")
                 self.assertEqual(len(saved['budgets']),1)
                 self.assertEqual(len(saved['categoryBudgets']),2)
