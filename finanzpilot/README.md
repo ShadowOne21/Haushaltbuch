@@ -44,6 +44,7 @@ npm test
 | `src/theme` | Farben, Abstände und Schriftgrößen für hell und dunkel |
 | `src/domain` | Fachlogik ohne Oberfläche |
 | `src/assistant` | Chat mit dem Assistenten; `engine.ts` ist die Stelle, an der ein KI-Modell andockt |
+| `src/receipts` | Quittungen fotografieren, auslesen und einsortieren |
 | `src/security` | Schlüsselverwaltung und Verschlüsselung |
 | `src/database` | Verschlüsselte Datenbank, Versionen und Repositories |
 | `src/session` | Entsperren, automatische Sperre und Sichtschutz |
@@ -64,6 +65,15 @@ Dateien mit der Endung `.web.ts` gelten nur für die Browser-Vorschau.
 
 Grenzen: Solange die App entsperrt ist, liegt der Schlüssel im Arbeitsspeicher. Gegen ein manipuliertes
 Betriebssystem (Root, Jailbreak) schützt das nicht. Die Wartezeit richtet sich nach der Uhr des Geräts.
+
+## Quittungen
+
+Die Texterkennung (Google ML Kit, Modell in der App enthalten) läuft auf dem Gerät. `parse-receipt.ts` sucht im
+Text Händler, Datum, Endbetrag und Kategorie. Was nicht sicher erkannt wird, bleibt leer. Das Foto wird nach dem
+Auslesen gelöscht. ML Kit sendet laut Google Nutzungs- und Leistungsdaten an Google, aber keine Bilder und
+keinen erkannten Text.
+
+ML Kit läuft nicht im iOS-Simulator, sondern nur auf einem echten iPhone.
 
 ## Regeln
 

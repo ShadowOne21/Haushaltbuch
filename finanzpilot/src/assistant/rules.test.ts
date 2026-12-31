@@ -39,7 +39,7 @@ describe('Antworten', () => {
     'Welche Abonnements habe ich?',
     'Wie viel könnte ich monatlich sparen?',
   ])('erfindet keine eigenen Zahlen: %s', (question) => {
-    expect(ask(question)).toContain('noch keine Konten und Buchungen');
+    expect(ask(question)).toContain('noch keinen Zugriff');
   });
 
   it('erklärt Begriffe und gibt Unbekanntes zu', () => {

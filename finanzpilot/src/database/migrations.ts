@@ -11,6 +11,14 @@ export const migrations: string[] = [
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
   ) STRICT;`,
+  `CREATE TABLE receipts (
+    id INTEGER PRIMARY KEY NOT NULL,
+    merchant TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    date TEXT NOT NULL,
+    category TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX receipts_by_date ON receipts (date);`,
 ];
 
 export async function migrate(db: MigrationDatabase, steps: string[] = migrations) {

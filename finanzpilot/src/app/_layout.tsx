@@ -59,6 +59,11 @@ function Navigation() {
       <Stack.Protected guard={status === 'unlocked'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'FinanzPilot' }} />
         <Stack.Screen name="chat" options={{ headerShown: false, title: 'Chat' }} />
+        <Stack.Screen
+          name="quittung-scannen"
+          options={{ headerShown: false, title: 'Quittung fotografieren' }}
+        />
+        <Stack.Screen name="quittung" options={{ title: 'Quittung' }} />
         <Stack.Screen name="einstellungen" options={{ title: 'Einstellungen' }} />
         <Stack.Screen name="passwort-aendern" options={{ title: 'Passwort ändern' }} />
         <Stack.Screen name="designsystem" options={{ title: 'Designsystem' }} />

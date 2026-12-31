@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { createReceiptsRepository } from '@/database/receipts-repository';
 import {
   createSettingsRepository,
   type AutoLockSeconds,
@@ -129,6 +130,9 @@ export function createSession(vault: Vault, driver: DatabaseDriver, now = Date.n
     },
 
     lock,
+
+    /** Nur solange entsperrt ist. */
+    receipts: () => createReceiptsRepository(requireOpen().db),
 
     changePassword: (current: string, next: string) => {
       requireOpen();

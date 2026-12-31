@@ -1,7 +1,7 @@
 import { formatEuro, parseEuro, type Cents } from '@/domain/money';
 
 const NO_DATA =
-  'Das kann ich noch nicht beantworten, weil FinanzPilot noch keine Konten und Buchungen kennt. ' +
+  'Das kann ich noch nicht beantworten, weil ich noch keinen Zugriff auf deine Quittungen und Konten habe. ' +
   'Ich möchte dir keine Zahlen nennen, die nicht stimmen.\n\n' +
   'Rechnen kann ich schon, zum Beispiel: **Wann habe ich 3.000 €, wenn ich 150 € im Monat spare?**';
 
