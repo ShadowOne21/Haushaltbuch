@@ -100,3 +100,22 @@ describe('Navigation', () => {
     }
   });
 });
+
+describe('Assistent', () => {
+  it('beantwortet eine Frage und vergisst den Chat beim Sperren', async () => {
+    await open('/');
+    await setUp();
+    await fireEvent.press(screen.getByRole('button', { name: /Frag den Assistenten/ }));
+    await fireEvent.changeText(await screen.findByLabelText('Deine Frage'), '10 % von 2.500 €');
+    await fireEvent.press(screen.getByRole('button', { name: 'Senden' }));
+    expect(await screen.findByText(/250,00/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Zurück' }));
+    await openSettings();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Jetzt sperren' }));
+    await unlockWith(PASSWORD);
+    await fireEvent.press(await screen.findByRole('button', { name: /Frag den Assistenten/ }));
+    expect(await screen.findByLabelText('Deine Frage')).toBeTruthy();
+    expect(screen.queryByText(/250,00/)).toBeNull();
+  });
+});

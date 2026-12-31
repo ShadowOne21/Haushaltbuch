@@ -8,6 +8,7 @@ import { AppText } from './app-text';
 const variants = {
   primary: { background: 'primary', label: 'onPrimary' },
   secondary: { background: 'primarySoft', label: 'primary' },
+  ghost: { background: 'background', label: 'primary' },
   danger: { background: 'expense', label: 'surface' },
 } as const satisfies Record<string, Record<'background' | 'label', keyof ThemeColors>>;
 

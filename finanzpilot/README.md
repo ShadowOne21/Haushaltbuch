@@ -43,6 +43,7 @@ npm test
 | `src/components` | Wiederverwendbare Bausteine |
 | `src/theme` | Farben, Abstände und Schriftgrößen für hell und dunkel |
 | `src/domain` | Fachlogik ohne Oberfläche |
+| `src/assistant` | Chat mit dem Assistenten; `engine.ts` ist die Stelle, an der ein KI-Modell andockt |
 | `src/security` | Schlüsselverwaltung und Verschlüsselung |
 | `src/database` | Verschlüsselte Datenbank, Versionen und Repositories |
 | `src/session` | Entsperren, automatische Sperre und Sichtschutz |

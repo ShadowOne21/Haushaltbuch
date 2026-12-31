@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 
+import { ChatProvider } from '@/assistant/chat-provider';
 import { PrivacyCover } from '@/session/privacy-cover';
 import { SessionProvider, useSession } from '@/session/session-provider';
 import { useScreenProtection } from '@/session/use-screen-protection';
@@ -34,7 +35,9 @@ export default function RootLayout() {
         },
       }}>
       <SessionProvider>
-        <Navigation />
+        <ChatProvider>
+          <Navigation />
+        </ChatProvider>
         <PrivacyCover />
       </SessionProvider>
       <StatusBar style="auto" />
@@ -55,6 +58,7 @@ function Navigation() {
     <Stack screenOptions={{ headerBackTitle: 'Zurück' }}>
       <Stack.Protected guard={status === 'unlocked'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'FinanzPilot' }} />
+        <Stack.Screen name="chat" options={{ headerShown: false, title: 'Chat' }} />
         <Stack.Screen name="einstellungen" options={{ title: 'Einstellungen' }} />
         <Stack.Screen name="passwort-aendern" options={{ title: 'Passwort ändern' }} />
         <Stack.Screen name="designsystem" options={{ title: 'Designsystem' }} />

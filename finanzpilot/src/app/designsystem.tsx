@@ -46,6 +46,7 @@ export default function DesignSystemScreen() {
         <AppText variant="heading">Schaltflächen</AppText>
         <Button label="Primär" onPress={() => {}} />
         <Button label="Sekundär" variant="secondary" onPress={() => {}} />
+        <Button label="Zurückhaltend" variant="ghost" onPress={() => {}} />
         <Button label="Deaktiviert" disabled onPress={() => {}} />
       </Card>
     </ScrollView>

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { spacing } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 import { AppText } from './app-text';
@@ -18,7 +18,7 @@ export function EmptyState({ icon, title, description }: EmptyStateProps) {
   return (
     <Card style={styles.card}>
       <View style={[styles.badge, { backgroundColor: colors.primarySoft }]}>
-        <Icon name={icon} size={28} color="primary" />
+        <Icon name={icon} size={34} color="primary" />
       </View>
       <AppText variant="heading" style={styles.centered}>
         {title}
@@ -33,12 +33,12 @@ export function EmptyState({ icon, title, description }: EmptyStateProps) {
 const styles = StyleSheet.create({
   card: { alignItems: 'center', paddingVertical: spacing.xxl },
   badge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 72,
+    height: 72,
+    borderRadius: radius.xl,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   centered: { textAlign: 'center' },
 });

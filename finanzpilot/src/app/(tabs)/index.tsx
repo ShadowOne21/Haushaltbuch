@@ -1,33 +1,21 @@
-import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
-import { Amount } from '@/components/amount';
-import { AppText } from '@/components/app-text';
-import { Card } from '@/components/card';
+import { ActionRow } from '@/components/action-row';
 import { EmptyState } from '@/components/empty-state';
 import { TabScreen } from '@/components/tab-screen';
-import { spacing } from '@/theme/tokens';
+import { WealthCard } from '@/components/wealth-card';
 
 export default function OverviewScreen() {
+  const router = useRouter();
   return (
     <TabScreen title="Übersicht">
-      <Card>
-        <AppText color="textMuted">Verfügbares Vermögen</AppText>
-        <Amount cents={0} variant="display" />
-      </Card>
-      <View style={styles.row}>
-        <Card style={styles.tile}>
-          <AppText variant="caption" color="textMuted">
-            Einnahmen im Monat
-          </AppText>
-          <Amount cents={0} variant="heading" signed />
-        </Card>
-        <Card style={styles.tile}>
-          <AppText variant="caption" color="textMuted">
-            Ausgaben im Monat
-          </AppText>
-          <Amount cents={0} variant="heading" signed />
-        </Card>
-      </View>
+      <WealthCard total={0} income={0} expenses={0} />
+      <ActionRow
+        icon={{ ios: 'sparkles', android: 'auto_awesome' }}
+        title="Frag den Assistenten"
+        description="Sparziele berechnen, Budgets verstehen"
+        onPress={() => router.push('/chat')}
+      />
       <EmptyState
         icon={{ ios: 'chart.bar', android: 'bar_chart' }}
         title="Noch keine Daten"
@@ -36,8 +24,3 @@ export default function OverviewScreen() {
     </TabScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.md },
-  tile: { flex: 1 },
-});

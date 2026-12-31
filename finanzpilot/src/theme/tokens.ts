@@ -1,7 +1,7 @@
 /** Farben, Abstände und Schriftgrößen. Bildschirme verwenden nur diese Werte. */
 
 const light = {
-  background: '#F4F7F5',
+  background: '#F3F6F4',
   surface: '#FFFFFF',
   text: '#172A22',
   textMuted: '#56655E',
@@ -11,6 +11,10 @@ const light = {
   primarySoft: '#E8F2E9',
   income: '#20704A',
   expense: '#B23C36',
+  hero: '#123D2F',
+  onHero: '#FFFFFF',
+  onHeroMuted: '#B9D6C8',
+  heroAccent: '#1C5141',
 };
 
 export type ThemeColors = typeof light;
@@ -26,17 +30,21 @@ const dark: ThemeColors = {
   primarySoft: '#21382E',
   income: '#7FD1A3',
   expense: '#F2938C',
+  hero: '#17402F',
+  onHero: '#F2FAF5',
+  onHeroMuted: '#B3D2C2',
+  heroAccent: '#20523E',
 };
 
 export const colors = { light, dark };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
-export const radius = { md: 12, lg: 16 };
+export const radius = { md: 14, lg: 20, xl: 28, full: 999 };
 
 export const typography = {
-  display: { fontSize: 36, lineHeight: 44, fontWeight: '700' },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  display: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: -1 },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
   heading: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
   bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
