@@ -20,6 +20,13 @@ export default function SettingsScreen() {
         </AppText>
       </Card>
       <Card>
+        <AppText variant="heading">Quittungen und Datenschutz</AppText>
+        <AppText color="textMuted">
+          Die Texterkennung von Google (ML Kit) läuft auf deinem Gerät. Fotos und erkannter Text
+          bleiben hier. ML Kit sendet aber technische Nutzungs- und Leistungsdaten an Google.
+        </AppText>
+      </Card>
+      <Card>
         <AppText variant="heading">Über die App</AppText>
         <AppText color="textMuted">Version {Constants.expoConfig?.version}</AppText>
       </Card>
