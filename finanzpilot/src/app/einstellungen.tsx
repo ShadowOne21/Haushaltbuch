@@ -5,12 +5,14 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { SecuritySettings } from '@/components/security-settings';
 import { spacing } from '@/theme/tokens';
 
 export default function SettingsScreen() {
   const router = useRouter();
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <SecuritySettings />
       <Card>
         <AppText variant="heading">Darstellung</AppText>
         <AppText color="textMuted">
