@@ -39,7 +39,7 @@ export default function ScanReceiptScreen() {
       const { merchant, cents, date, category } = await scanReceipt(uri);
       if (!mounted.current) return;
       router.replace({
-        pathname: '/quittung',
+        pathname: '/buchung',
         params: {
           scanned: '1',
           ...(merchant && { merchant }),
@@ -69,7 +69,7 @@ export default function ScanReceiptScreen() {
             void (permission.canAskAgain ? requestPermission() : Linking.openSettings())
           }
         />
-        <Button label="Von Hand eingeben" variant="secondary" onPress={() => router.replace('/quittung')} />
+        <Button label="Von Hand eingeben" variant="secondary" onPress={() => router.replace('/buchung')} />
         <Button label="Abbrechen" variant="ghost" onPress={() => router.back()} />
       </FormScreen>
     );
@@ -106,7 +106,7 @@ export default function ScanReceiptScreen() {
         </Pressable>
         <View style={styles.row}>
           <Button label="Abbrechen" variant="ghost" onPress={() => router.back()} />
-          <Button label="Von Hand" variant="ghost" onPress={() => router.replace('/quittung')} />
+          <Button label="Von Hand" variant="ghost" onPress={() => router.replace('/buchung')} />
         </View>
       </View>
     </View>

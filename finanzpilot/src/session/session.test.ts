@@ -93,6 +93,20 @@ describe('Automatische Sperre', () => {
     expect(session.getState()).toMatchObject({ status: 'unlocked', autoLock: 0 });
   });
 
+  it('lässt für die Dateiauswahl eine Minute Zeit, auch bei "Sofort"', async () => {
+    const { session, clock, status } = await unlocked();
+    await session.setAutoLock(0);
+    await session.duringSystemDialog(() => session.enterBackground());
+    clock.now += 59_000;
+    await session.enterForeground();
+    expect(status()).toBe('unlocked');
+
+    await session.duringSystemDialog(() => session.enterBackground());
+    clock.now += 60_000;
+    await session.enterForeground();
+    expect(status()).toBe('locked');
+  });
+
   it('sperrt, wenn die Uhr zurückgestellt wurde', async () => {
     const { session, clock, status } = await unlocked();
     await session.enterBackground();

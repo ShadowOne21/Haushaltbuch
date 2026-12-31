@@ -20,6 +20,12 @@ export function formatEuro(cents: Cents, { showPlus = false }: FormatOptions = {
   return `${sign}${euros},${rest}\u00A0€`;
 }
 
+/** Betrag ohne Währung für Eingabefelder und Dateien, zum Beispiel "-1234,50". */
+export function toAmountText(cents: Cents): string {
+  const absolute = Math.abs(cents);
+  return `${cents < 0 ? '-' : ''}${Math.floor(absolute / 100)},${String(absolute % 100).padStart(2, '0')}`;
+}
+
 /**
  * Liest eine deutsche Betragseingabe wie "1.234,56", "42,8" oder "-12 €".
  * Gibt null zurück, wenn die Eingabe kein eindeutiger Betrag ist. "12.50" wird

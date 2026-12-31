@@ -1,5 +1,6 @@
-import type { CategoryKey } from '@/domain/categories';
+import type { BuiltInCategoryId } from '@/domain/categories';
 import { parseDate, today, type IsoDate } from '@/domain/date';
+import { findMerchant as findKnownMerchant } from '@/domain/merchants';
 import type { Cents } from '@/domain/money';
 
 /** Eine erkannte Textzeile mit ihrer Lage im Bild. */
@@ -10,36 +11,11 @@ export type ParsedReceipt = {
   merchant: string | null;
   cents: Cents | null;
   date: IsoDate | null;
-  category: CategoryKey | null;
+  category: BuiltInCategoryId | null;
 };
 
-const merchants: [RegExp, string, CategoryKey][] = [
-  [/\brewe\b/i, 'REWE', 'groceries'],
-  [/\bedeka\b/i, 'EDEKA', 'groceries'],
-  [/\blidl\b/i, 'Lidl', 'groceries'],
-  [/\baldi\b/i, 'ALDI', 'groceries'],
-  [/\bpenny\b/i, 'PENNY', 'groceries'],
-  [/\bnetto[\s-]+(marken|city)/i, 'Netto', 'groceries'],
-  [/\bkaufland\b/i, 'Kaufland', 'groceries'],
-  [/\bdm[\s-]+drogerie/i, 'dm', 'shopping'],
-  [/\brossmann\b/i, 'Rossmann', 'shopping'],
-  [/\bikea\b/i, 'IKEA', 'shopping'],
-  [/\bmedia\s?markt\b/i, 'MediaMarkt', 'shopping'],
-  [/\bsaturn\b/i, 'Saturn', 'shopping'],
-  [/\bh\s?&\s?m\b/i, 'H&M', 'shopping'],
-  [/\bc\s?&\s?a\b/i, 'C&A', 'shopping'],
-  [/\bobi\b/i, 'OBI', 'shopping'],
-  [/\bshell\b/i, 'Shell', 'mobility'],
-  [/\baral\b/i, 'Aral', 'mobility'],
-  [/\besso\b/i, 'Esso', 'mobility'],
-  [/\bdeutsche bahn\b|\bdb (vertrieb|fernverkehr)\b/i, 'Deutsche Bahn', 'mobility'],
-  [/\bmc\s?donald/i, "McDonald's", 'leisure'],
-  [/\bburger king\b/i, 'Burger King', 'leisure'],
-  [/\bstarbucks\b/i, 'Starbucks', 'leisure'],
-];
-
 /** Greift, wenn der Händler unbekannt ist. */
-const keywords: [RegExp, CategoryKey][] = [
+const keywords: [RegExp, BuiltInCategoryId][] = [
   [/apotheke|arztpraxis|zahnarzt|optik/i, 'health'],
   [/tankstelle|\bdiesel\b|super\s?e(5|10)|parkhaus|parkschein|\btaxi\b/i, 'mobility'],
   [/restaurant|ristorante|pizzeria|trattoria|caf[ée]\b|imbiss|bistro|bewirtung|kino/i, 'leisure'],
@@ -114,8 +90,8 @@ function findDate(rows: string[], latest: IsoDate): IsoDate | null {
 
 function findMerchant(rows: string[]): Pick<ParsedReceipt, 'merchant' | 'category'> {
   const head = rows.slice(0, HEAD_ROWS);
-  const known = merchants.find(([pattern]) => head.some((row) => pattern.test(row)));
-  if (known) return { merchant: known[1], category: known[2] };
+  const known = findKnownMerchant(head);
+  if (known) return { merchant: known.name, category: known.categoryId };
 
   const name = head.find(
     (row) =>

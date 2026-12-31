@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { ExportCard } from '@/bookkeeping/export-card';
+import { ActionRow } from '@/components/action-row';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -13,6 +15,13 @@ export default function SettingsScreen() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
       <SecuritySettings />
+      <ActionRow
+        icon={{ ios: 'tag', android: 'sell' }}
+        title="Kategorien"
+        description="Eigene Kategorien und Unterkategorien"
+        onPress={() => router.push('/kategorien')}
+      />
+      <ExportCard />
       <Card>
         <AppText variant="heading">Darstellung</AppText>
         <AppText color="textMuted">

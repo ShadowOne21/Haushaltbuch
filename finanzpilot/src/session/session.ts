@@ -1,10 +1,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { createReceiptsRepository } from '@/database/receipts-repository';
+import { createAccountsRepository } from '@/database/accounts-repository';
+import { createCategoriesRepository } from '@/database/categories-repository';
 import {
   createSettingsRepository,
   type AutoLockSeconds,
 } from '@/database/settings-repository';
+import { createTransactionsRepository } from '@/database/transactions-repository';
 import type { UnlockResult, Vault } from '@/security/vault';
 
 export type SessionState =
@@ -23,6 +25,9 @@ export type SessionState =
       autoLock: AutoLockSeconds;
     };
 
+/** So lange darf die Dateiauswahl des Systems mindestens offen sein. */
+const SYSTEM_DIALOG_SECONDS = 60;
+
 type DatabaseDriver = {
   openDatabase: (key: Uint8Array) => Promise<SQLiteDatabase>;
   databaseExists: () => boolean;
@@ -33,7 +38,8 @@ type DatabaseDriver = {
 export function createSession(vault: Vault, driver: DatabaseDriver, now = Date.now) {
   let state: SessionState = { status: 'loading' };
   let open: { key: Uint8Array; db: SQLiteDatabase } | null = null;
-  let backgroundSince: number | null = null;
+  let background: { since: number; lockAfterMs: number } | null = null;
+  let systemDialogOpen = false;
   const listeners = new Set<() => void>();
 
   function setState(next: SessionState) {
@@ -47,7 +53,7 @@ export function createSession(vault: Vault, driver: DatabaseDriver, now = Date.n
       const autoLock = await createSettingsRepository(db).getAutoLock();
       const biometricsEnabled = await vault.isBiometricEnabled();
       open = { key, db };
-      backgroundSince = null;
+      background = null;
       setState({
         status: 'unlocked',
         biometricsEnabled,
@@ -132,7 +138,9 @@ export function createSession(vault: Vault, driver: DatabaseDriver, now = Date.n
     lock,
 
     /** Nur solange entsperrt ist. */
-    receipts: () => createReceiptsRepository(requireOpen().db),
+    accounts: () => createAccountsRepository(requireOpen().db),
+    categories: () => createCategoriesRepository(requireOpen().db),
+    transactions: () => createTransactionsRepository(requireOpen().db),
 
     changePassword: (current: string, next: string) => {
       requireOpen();
@@ -152,18 +160,33 @@ export function createSession(vault: Vault, driver: DatabaseDriver, now = Date.n
       if (state.status === 'unlocked') setState({ ...state, autoLock });
     },
 
+    /**
+     * Für die Dateiauswahl: Sie schickt die App in den Hintergrund, was bei
+     * "Sofort" sonst mitten im Import sperren würde.
+     */
+    async duringSystemDialog<T>(task: () => Promise<T>): Promise<T> {
+      systemDialogOpen = true;
+      try {
+        return await task();
+      } finally {
+        systemDialogOpen = false;
+      }
+    },
+
     async enterBackground() {
       if (state.status !== 'unlocked') return;
-      backgroundSince = now();
-      if (state.autoLock === 0) await lock();
+      const seconds = Math.max(state.autoLock, systemDialogOpen ? SYSTEM_DIALOG_SECONDS : 0);
+      background = { since: now(), lockAfterMs: seconds * 1000 };
+      if (seconds === 0) await lock();
     },
 
     async enterForeground() {
-      if (state.status !== 'unlocked' || backgroundSince === null) return;
-      const elapsed = now() - backgroundSince;
-      backgroundSince = null;
+      if (state.status !== 'unlocked' || !background) return;
+      const elapsed = now() - background.since;
+      const { lockAfterMs } = background;
+      background = null;
       // Negativ heißt: Die Uhr wurde zurückgestellt. Dann lieber sperren.
-      if (elapsed < 0 || elapsed >= state.autoLock * 1000) await lock();
+      if (elapsed < 0 || elapsed >= lockAfterMs) await lock();
     },
 
     /** Löscht alle Daten unwiderruflich. */

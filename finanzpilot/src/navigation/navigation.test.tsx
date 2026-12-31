@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { pickCsvFile } from '@/csv/files';
 import { deleteDatabase } from '@/database/driver';
 import { formatDate, today } from '@/domain/date';
 import { secureStorage } from '@/security/secure-storage';
@@ -127,13 +128,89 @@ describe('Quittungen', () => {
     await open('/');
     await setUp();
     await act(async () =>
-      router.push({ pathname: '/quittung', params: { scanned: '1', merchant: 'REWE', category: 'groceries' } }),
+      router.push({ pathname: '/buchung', params: { scanned: '1', merchant: 'REWE', category: 'groceries' } }),
     );
     await fireEvent.press(await screen.findByRole('button', { name: 'Speichern' }));
     expect(screen.getByText('Trage den Betrag ein, zum Beispiel 42,80.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Betrag in Euro'), '42,80');
     await fireEvent.changeText(screen.getByLabelText('Datum'), formatDate(today()));
     await fireEvent.press(screen.getByRole('button', { name: 'Speichern' }));
-    expect(await screen.findByText('42,80\u00A0€')).toBeTruthy();
+    expect((await screen.findAllByText('−42,80\u00A0€')).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Haushaltsbuch', () => {
+  const press = async (name: string | RegExp) =>
+    fireEvent.press(await screen.findByRole('button', { name }));
+  const type = async (label: string, text: string) =>
+    fireEvent.changeText(await screen.findByLabelText(label), text);
+
+  async function addAccount(name: string, balance: string, kind = 'Girokonto') {
+    await act(async () => router.push('/konto-bearbeiten'));
+    await fireEvent.press(await screen.findByRole('radio', { name: kind }));
+    await type('Name', name);
+    await type('Aktueller Kontostand in Euro', balance);
+    await press('Speichern');
+    await waitFor(() => expect(screen.queryByLabelText('Aktueller Kontostand in Euro')).toBeNull());
+  }
+
+  it('bucht zwischen eigenen Konten um, ohne dass es als Ausgabe zählt', async () => {
+    await open('/');
+    await setUp();
+    await addAccount('Giro', '1.000,00');
+    await addAccount('Tagesgeld', '500,00', 'Tagesgeld');
+    expect(await screen.findByText('1.500,00\u00A0€')).toBeTruthy();
+
+    await act(async () => router.push('/buchung'));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Umbuchung' }));
+    await type('Beschreibung', 'Sparen');
+    await type('Betrag in Euro', '200');
+    await press('Speichern');
+    expect(screen.getByText('Wähle zwei verschiedene Konten.')).toBeTruthy();
+    const to = screen.getAllByRole('radio', { name: 'Tagesgeld' });
+    await fireEvent.press(to[to.length - 1]);
+    await press('Speichern');
+
+    expect(await screen.findByText(/Giro nach Tagesgeld/)).toBeTruthy();
+    expect(screen.getByText('1.500,00\u00A0€')).toBeTruthy();
+    expect(screen.getAllByText('0,00\u00A0€')).toHaveLength(2);
+  });
+
+  it('importiert eine Bankdatei nach der Vorschau und überspringt sie beim zweiten Mal', async () => {
+    const text =
+      'Buchungstag;Empfänger;Verwendungszweck;Betrag\n30.12.2026;REWE;x;-42,80\n29.12.2026;Unbekannt;y;-10,00';
+    jest.mocked(pickCsvFile).mockResolvedValue({ name: 'umsatz.csv', bytes: new TextEncoder().encode(text) });
+    await open('/');
+    await setUp();
+    await addAccount('Giro', '1.000,00');
+    await act(async () => router.push({ pathname: '/csv-import', params: { accountId: '1' } }));
+    await press('Datei auswählen');
+    expect(await screen.findByText('2 neu')).toBeTruthy();
+    expect(screen.getByLabelText('Kontostand laut Bank nach diesem Import')).toHaveProp('value', '1000,00');
+    await type('Kontostand laut Bank nach diesem Import', '900,00');
+    await press('Importieren');
+    expect(await screen.findByText('900,00\u00A0€')).toBeTruthy();
+
+    await act(async () => router.push({ pathname: '/csv-import', params: { accountId: '1' } }));
+    await press('Datei auswählen');
+    expect(await screen.findByText('2 schon importiert, werden übersprungen')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Importieren' })).toBeNull();
+  });
+
+  it('legt eine Unterkategorie an und zeigt eine unlesbare Datei verständlich an', async () => {
+    jest.mocked(pickCsvFile).mockResolvedValue({ name: 'x', bytes: new TextEncoder().encode('Hallo') });
+    await open('/');
+    await setUp();
+    await act(async () => router.push('/kategorien'));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Mobilität und Tanken' }));
+    await type('Neue Unterkategorie von Mobilität und Tanken', 'Benzin');
+    await press('Hinzufügen');
+    expect(await screen.findByLabelText('Mobilität und Tanken › Benzin')).toBeTruthy();
+
+    await act(async () => router.back());
+    await addAccount('Giro', '');
+    await act(async () => router.push({ pathname: '/csv-import', params: { accountId: '1' } }));
+    await press('Datei auswählen');
+    expect(await screen.findByText(/fehlen Spalten für Datum und Betrag/)).toBeTruthy();
   });
 });
