@@ -93,7 +93,7 @@ Die neuen Browser-Regressionstests simulieren die **Android-Bridges**; sie sind 
 
 ## Versions- und Update-Kompatibilität
 - `applicationId = com.shadow.haushaltsbuch.plus` (unverändert)
-- Aktueller Entwicklungsstand: `versionName = 0.1`, `versionCode = 10` (gestiegen für die neue Test-APK; muss bei weiteren Builds/Versionen weiter steigen).
+- Aktueller Entwicklungsstand: `versionName = 0.1`, `versionCode = 11` (gestiegen für die neue Test-APK; muss bei weiteren Builds/Versionen weiter steigen).
 - Nächste Entwicklungsnamen: `0.11`, `0.12`, `0.13`, …; erster stabiler Stand `1.0`.
 - Früher gab es separat erstellte Test-APKs mit anderen Versionsnamen (z. B. `4.0`).
 - **Originalsignatur fehlt in diesem GitHub-Repository.** Eine mit dem üblichen Debug-Schlüssel signierte APK ist **kein installierbares Update** über die alte Test-APK, auch wenn Paketkennung und versionCode stimmen. Vor Datenmigration: bestehende App sichern.

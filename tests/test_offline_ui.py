@@ -89,6 +89,24 @@ class FinanceRegressionTests(unittest.TestCase):
                 self.assertIn('80,00',detail)
                 self.assertIn('20,00',detail)
                 page.locator('#sheet button').last.click()
+                # Editing must keep the assigned accounts and therefore the balances.
+                accounts=page.evaluate("""() => {
+                  data.entries.push({id:'edit',date:'2026-07-04',type:'expense',category:'Auto',
+                    subcategory:'Kraftstoff',amount:19.99,accountId:'bank'});
+                  const balances=()=>['bank','cash'].map(accountBalance), before=balances();
+                  const saveUnchanged=id=>{loadEditTx(id);
+                    const chosen=['txAccount','txFromAccount','txToAccount'].map(x=>$(x).value);
+                    $('txForm').requestSubmit();return chosen};
+                  const expense=saveUnchanged('edit'),transfer=saveUnchanged('move'),after=balances();
+                  navigate('add');const fresh=$('txAccount').value;
+                  data.entries=data.entries.filter(e=>e.id!=='edit');
+                  selectedMonth=6;navigate('month');
+                  return {before,after,expense,transfer,fresh};
+                }""")
+                self.assertEqual(accounts['expense'][0],'bank')
+                self.assertEqual(accounts['transfer'][1:],['bank','cash'])
+                self.assertEqual(accounts['before'],accounts['after'])
+                self.assertEqual(accounts['fresh'],'')
                 # Monthly total is 700 planned rent + 80 fuel - 20 refund.
                 page.locator('button:has-text("Limit festlegen")').click()
                 page.locator('#monthBudgetAmount').fill('900,00')

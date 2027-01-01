@@ -13,6 +13,7 @@ Weitere projektübergreifende Vorgaben werden im Projekt „Programme für Allta
 ## 2. App-Identität und Updates
 - `applicationId` bleibt **`com.shadow.haushaltsbuch.plus`** und darf nicht ohne ausdrückliche Migrationsentscheidung geändert werden.
 - Android-`versionCode` steigt bei **jeder installierbaren neuen APK** monoton.
+- Jedes Update ersetzt die installierte App und behält die Daten. Nie eine zweite App mit anderer `applicationId` daneben installieren und nie vorher deinstallieren. Einspielen mit `python tools/update_app.py <apk>`; das Skript lehnt eine andere App-ID, eine andere Signatur und einen nicht gestiegenen `versionCode` ab.
 - Derselbe **Original-Signaturschlüssel** muss für echte Updates bestehender Installationen verwendet werden. Der Schlüssel gehört **niemals ins Repository**.
 - Der Originalschlüssel ist aktuell **nicht** verfügbar. Eine neu signierte APK darf deshalb **nicht** als normales Update versprochen werden.
 - Alle Versionen müssen alte Finanzdaten erhalten bzw. vorab eine geprüfte Datenmigration und Wiederherstellung anbieten.
