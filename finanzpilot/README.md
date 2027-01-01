@@ -100,7 +100,7 @@ Der Export ist unverschlüsselt. Die App weist vor dem Speichern darauf hin.
 
 1. Rechenfragen und Fragen nach Summen oder Kontoständen beantwortet immer geprüfte Logik (`rules.ts`,
    `ledger-answers.ts`). Passt eine Frage nicht genau auf eine Regel, rät sie nicht.
-2. Alles andere geht an das KI-Modell, falls es geladen ist. Es bekommt eine fertig ausgerechnete
+2. Alles andere, auch Fragen ohne Bezug zu Geld, geht an das KI-Modell, falls es geladen ist. Es bekommt eine fertig ausgerechnete
    Zusammenfassung der letzten drei Monate (`facts.ts`), ohne IBANs und Notizen.
 3. Ohne Modell antworten feste Texte.
 

@@ -10,8 +10,8 @@ import type { ModelState } from './model-state';
 
 const CHUNK_BYTES = 4 * 1024 * 1024;
 const SPARE_BYTES = 500_000_000;
-const CONTEXT_TOKENS = 4096;
-const MAX_ANSWER_TOKENS = 400;
+const CONTEXT_TOKENS = 6144;
+const MAX_ANSWER_TOKENS = 800;
 
 /** Auf iOS würde iCloud den Dokumente-Ordner sichern. Die Datei lässt sich jederzeit neu laden. */
 const folder = Platform.OS === 'ios' ? Paths.cache : Paths.document;

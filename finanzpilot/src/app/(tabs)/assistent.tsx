@@ -59,7 +59,7 @@ export default function AssistantScreen() {
         <ActionRow
           icon={{ ios: 'sparkles', android: 'auto_awesome' }}
           title={model.status === 'absent' ? 'KI-Modell laden' : 'KI-Modell wird geladen'}
-          description="Für freie Fragen, läuft danach ohne Internet"
+          description="Für Fragen zu allen Themen, läuft danach ohne Internet"
           onPress={() => router.push('/ki-modell')}
         />
       )}

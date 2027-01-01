@@ -24,7 +24,7 @@ export default function SettingsScreen() {
       <ActionRow
         icon={{ ios: 'sparkles', android: 'auto_awesome' }}
         title="KI-Modell"
-        description="Für freie Fragen im Chat, läuft auf deinem Gerät"
+        description="Für Fragen zu allen Themen, läuft auf deinem Gerät"
         onPress={() => router.push('/ki-modell')}
       />
       <ExportCard />

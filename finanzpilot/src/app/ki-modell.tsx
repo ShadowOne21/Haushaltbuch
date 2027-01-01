@@ -18,8 +18,8 @@ export default function ModelScreen() {
       <Card>
         <AppText variant="heading">{modelInfo.name}</AppText>
         <AppText color="textMuted">
-          Mit diesem KI-Modell von Google beantwortet der Assistent auch freie Fragen und bezieht deine
-          Buchungen ein. Es läuft auf deinem Gerät. Fragen und Finanzdaten verlassen es nicht.
+          Mit diesem KI-Modell von Google beantwortet der Assistent Fragen zu allen Themen und bezieht bei
+          Geldfragen deine Buchungen ein. Es läuft auf deinem Gerät. Fragen und Finanzdaten verlassen es nicht.
         </AppText>
         {state.status === 'unsupported' && (
           <AppText>Die Browser-Vorschau kann kein KI-Modell ausführen. Das geht nur in der App.</AppText>
@@ -59,7 +59,8 @@ export default function ModelScreen() {
         <AppText color="textMuted">
           Summen und Kontostände rechnet immer die App selbst aus. Nur freie Antworten schreibt die KI. Sie
           kann sich irren und ersetzt keine Finanzberatung. Beträge, die nicht in deinen Daten stehen,
-          kennzeichnet die App.
+          kennzeichnet die App. Aktuelles wie Wetter oder Nachrichten kennt die KI nicht, weil sie ohne
+          Internet arbeitet.
         </AppText>
       </Card>
     </ScrollView>

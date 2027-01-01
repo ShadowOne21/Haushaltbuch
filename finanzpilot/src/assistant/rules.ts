@@ -18,7 +18,9 @@ const HELP =
   '• **Prozent:** Wie viel sind 10 % von 2.500 €?\n' +
   '• **Begriffe:** Was ist ein Notgroschen, ein Budget oder sind Fixkosten?';
 
-const FALLBACK = `Darauf habe ich noch keine gute Antwort.\n\n${HELP}`;
+const FALLBACK =
+  'Darauf habe ich noch keine gute Antwort. Fragen zu allen Themen beantworte ich, sobald du in den ' +
+  `Einstellungen das KI-Modell geladen hast.\n\n${HELP}`;
 
 /** Findet Beträge wie "3.000 €" oder "12,99 Euro". Unklare wie "12.50 €" zählen nicht. */
 export function findAmounts(text: string): Cents[] {
