@@ -32,7 +32,7 @@ import { effectOn, transactionKinds, transactionSources } from '@/domain/transac
 import { useSession } from '@/session/session-provider';
 import { maxContentWidth, spacing } from '@/theme/tokens';
 
-type Picked = { name: string; statement: Statement; imports: ImportRecord[] };
+type Picked = { statement: Statement; imports: ImportRecord[] };
 
 export default function CsvImportScreen() {
   const { accountId } = useLocalSearchParams<{ accountId: string }>();
@@ -47,10 +47,10 @@ export default function CsvImportScreen() {
     setBusy(true);
     setError(undefined);
     try {
-      const file = await session.duringSystemDialog(pickCsvFile);
-      if (file) {
-        const statement = readStatement(file.bytes);
-        setPicked({ name: file.name, statement, imports: await session.transactions().listImports() });
+      const bytes = await session.duringSystemDialog(pickCsvFile);
+      if (bytes) {
+        const statement = readStatement(bytes);
+        setPicked({ statement, imports: await session.transactions().listImports() });
       }
     } catch (reason) {
       setError(reason instanceof StatementError ? reason.message : 'Die Datei konnte nicht gelesen werden.');
@@ -86,7 +86,7 @@ export default function CsvImportScreen() {
 
 type PreviewProps = { ledger: Ledger; account: Account; picked: Picked; onOtherFile: () => void };
 
-function Preview({ ledger, account, picked: { name, statement, imports }, onOtherFile }: PreviewProps) {
+function Preview({ ledger, account, picked: { statement, imports }, onOtherFile }: PreviewProps) {
   const { session } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -158,7 +158,7 @@ function Preview({ ledger, account, picked: { name, statement, imports }, onOthe
       ListHeaderComponent={
         <View style={styles.block}>
           <Card>
-            <AppText variant="heading">{name}</AppText>
+            <AppText variant="heading">Vorschau</AppText>
             {facts
               .filter(([number]) => number > 0)
               .map(([number, text]) => (
