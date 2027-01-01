@@ -1,6 +1,7 @@
-import { answer, findAmounts } from './rules';
+import { calculate, explain, findAmounts } from './rules';
 
-const ask = (...questions: string[]) => answer(questions).replace(/\u00A0/g, ' ');
+const ask = (...questions: string[]) =>
+  (calculate(questions) ?? explain(questions[questions.length - 1])).replace(/\u00A0/g, ' ');
 
 describe('Beträge finden', () => {
   it.each([
@@ -39,7 +40,7 @@ describe('Antworten', () => {
     'Welche Abonnements habe ich?',
     'Wie viel könnte ich monatlich sparen?',
   ])('erfindet keine eigenen Zahlen: %s', (question) => {
-    expect(ask(question)).toContain('noch keinen Zugriff');
+    expect(ask(question)).toContain('nicht genau beantworten');
   });
 
   it('erklärt Begriffe und gibt Unbekanntes zu', () => {

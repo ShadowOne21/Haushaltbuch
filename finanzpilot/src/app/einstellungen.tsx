@@ -21,6 +21,12 @@ export default function SettingsScreen() {
         description="Eigene Kategorien und Unterkategorien"
         onPress={() => router.push('/kategorien')}
       />
+      <ActionRow
+        icon={{ ios: 'sparkles', android: 'auto_awesome' }}
+        title="KI-Modell"
+        description="Für freie Fragen im Chat, läuft auf deinem Gerät"
+        onPress={() => router.push('/ki-modell')}
+      />
       <ExportCard />
       <Card>
         <AppText variant="heading">Darstellung</AppText>

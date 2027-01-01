@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Account } from '@/domain/accounts';
 import type { Category } from '@/domain/categories';
 import type { Transaction } from '@/domain/transactions';
+import type { Session } from '@/session/session';
 import { useSession } from '@/session/session-provider';
 
 export type Ledger = {
@@ -13,6 +14,14 @@ export type Ledger = {
   transactions: Transaction[];
 };
 
+export async function loadLedger(session: Session): Promise<Ledger> {
+  // Nacheinander, weil sich gleichzeitige Abfragen in der Browser-Vorschau gegenseitig blockieren.
+  const accounts = await session.accounts().list();
+  const categories = await session.categories().list();
+  const transactions = await session.transactions().list();
+  return { accounts, categories, transactions };
+}
+
 /** Lädt Konten, Kategorien und Buchungen bei jedem Öffnen des Bildschirms neu. */
 export function useLedger() {
   const { session } = useSession();
@@ -20,13 +29,7 @@ export function useLedger() {
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const reload = useCallback(async () => {
-    // Nacheinander, weil sich gleichzeitige Abfragen in der Browser-Vorschau gegenseitig blockieren.
-    const accounts = await session.accounts().list();
-    const categories = await session.categories().list();
-    const transactions = await session.transactions().list();
-    return { accounts, categories, transactions };
-  }, [session]);
+  const reload = useCallback(() => loadLedger(session), [session]);
 
   // useFocusEffect verpasst die Übersicht direkt nach dem Entsperren, weil sie da erst entsteht.
   useEffect(() => {

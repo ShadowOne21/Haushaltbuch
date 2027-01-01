@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { useChat } from '@/assistant/chat-provider';
+import { useChat, useModelState } from '@/assistant/chat-provider';
 import { ActionRow } from '@/components/action-row';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -10,6 +10,10 @@ import { TabScreen } from '@/components/tab-screen';
 import { spacing } from '@/theme/tokens';
 
 const suggestions: { icon: IconName; question: string }[] = [
+  {
+    icon: { ios: 'chart.bar', android: 'bar_chart' },
+    question: 'Wofür habe ich diesen Monat am meisten ausgegeben?',
+  },
   {
     icon: { ios: 'target', android: 'savings' },
     question: 'Wann habe ich 3.000 €, wenn ich 150 € im Monat spare?',
@@ -31,6 +35,7 @@ const suggestions: { icon: IconName; question: string }[] = [
 export default function AssistantScreen() {
   const router = useRouter();
   const { chat, state } = useChat();
+  const model = useModelState();
 
   function ask(question: string) {
     chat.startNew();
@@ -50,6 +55,14 @@ export default function AssistantScreen() {
         label={state.messages.length > 0 ? 'Chat fortsetzen' : 'Neuen Chat beginnen'}
         onPress={() => router.push('/chat')}
       />
+      {(model.status === 'absent' || model.status === 'downloading' || model.status === 'checking') && (
+        <ActionRow
+          icon={{ ios: 'sparkles', android: 'auto_awesome' }}
+          title={model.status === 'absent' ? 'KI-Modell laden' : 'KI-Modell wird geladen'}
+          description="Für freie Fragen, läuft danach ohne Internet"
+          onPress={() => router.push('/ki-modell')}
+        />
+      )}
       <View style={styles.list}>
         {suggestions.map(({ icon, question }) => (
           <ActionRow key={question} icon={icon} title={question} onPress={() => ask(question)} />

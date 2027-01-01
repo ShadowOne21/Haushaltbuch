@@ -43,7 +43,7 @@ npm test
 | `src/components` | Wiederverwendbare Bausteine |
 | `src/theme` | Farben, Abstände und Schriftgrößen für hell und dunkel |
 | `src/domain` | Fachlogik ohne Oberfläche |
-| `src/assistant` | Chat mit dem Assistenten; `engine.ts` ist die Stelle, an der ein KI-Modell andockt |
+| `src/assistant` | Chat mit dem Assistenten, genaue Antworten aus den Buchungen, lokales KI-Modell (`model`) |
 | `src/bookkeeping` | Gemeinsame Bausteine der Bildschirme für Konten und Buchungen |
 | `src/csv` | Bankdateien lesen, Import planen, Buchungen exportieren |
 | `src/receipts` | Quittungen fotografieren, auslesen und einsortieren |
@@ -92,6 +92,27 @@ Die Spaltennamen für Commerzbank, ING, DKB und Sparkasse sind noch nicht mit ec
 Name, gehört er in `columnNames`. Echte Kontoauszüge gehören nicht in dieses Repository.
 
 Der Export ist unverschlüsselt. Die App weist vor dem Speichern darauf hin.
+
+## Assistent
+
+`engine.ts` entscheidet, wer antwortet:
+
+1. Rechenfragen und Fragen nach Summen oder Kontoständen beantwortet immer geprüfte Logik (`rules.ts`,
+   `ledger-answers.ts`). Passt eine Frage nicht genau auf eine Regel, rät sie nicht.
+2. Alles andere geht an das KI-Modell, falls es geladen ist. Es bekommt eine fertig ausgerechnete
+   Zusammenfassung der letzten drei Monate (`facts.ts`), ohne IBANs und Notizen.
+3. Ohne Modell antworten feste Texte.
+
+Jede KI-Antwort ist gekennzeichnet. Nennt sie einen Betrag, der weder in den Daten noch in der Frage steht,
+erscheint ein Hinweis. Falsch zugeordnete, aber vorhandene Beträge erkennt diese Prüfung nicht.
+
+Das Modell ist Gemma 4 E2B (Apache-2.0, 3,3 GB) und läuft mit llama.cpp (`llama.rn`) auf dem Gerät. Es wird erst
+auf Wunsch von Hugging Face geladen und gegen eine feste SHA-256-Prüfsumme geprüft. Nötig sind etwa 6 GB
+Arbeitsspeicher. Beim Sperren verschwindet es samt Verlauf aus dem Arbeitsspeicher. `npm install` lädt für
+`llama.rn` fertige Bibliotheken von GitHub.
+
+Kleinere Modelle (Qwen3 1.7B, Qwen3.5 2B) haben im Vergleich Beträge erfunden oder sich verrechnet. Das iOS-Recht
+für mehr Arbeitsspeicher steht in `app.json` und muss zur App-Kennung im Apple-Entwicklerkonto passen.
 
 ## Quittungen
 

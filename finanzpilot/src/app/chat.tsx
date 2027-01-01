@@ -3,7 +3,7 @@ import { useRef, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useChat } from '@/assistant/chat-provider';
+import { useChat, useModelState } from '@/assistant/chat-provider';
 import { Composer } from '@/assistant/composer';
 import { Message } from '@/assistant/message';
 import { AppText } from '@/components/app-text';
@@ -19,6 +19,7 @@ export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { chat, state } = useChat();
+  const hasModel = useModelState().status === 'ready';
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   const following = useRef(true);
   const { messages, answering } = state;
@@ -76,8 +77,10 @@ export default function ChatScreen() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.sm }]}>
         <Composer answering={answering} onSend={send} onStop={chat.stop} />
         <AppText variant="caption" color="textMuted" style={styles.centered}>
-          Antwortet zurzeit nach festen Regeln, noch ohne KI-Modell. Der Verlauf wird beim Sperren
-          gelöscht.
+          {hasModel
+            ? 'Die KI läuft auf deinem Gerät.'
+            : 'Antwortet nach festen Regeln. Das KI-Modell kannst du in den Einstellungen laden.'}{' '}
+          Der Verlauf wird beim Sperren gelöscht.
         </AppText>
       </View>
     </KeyboardAvoidingView>
