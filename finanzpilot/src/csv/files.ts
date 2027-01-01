@@ -3,17 +3,18 @@ import { Platform } from 'react-native';
 
 import { MAX_FILE_BYTES, StatementError } from './read-statement';
 
-export type PickedFile = { name: string; bytes: Uint8Array };
-
-/** Gibt null zurück, wenn die Auswahl abgebrochen wurde. */
-export async function pickCsvFile(): Promise<PickedFile | null> {
+/**
+ * Gibt null zurück, wenn die Auswahl abgebrochen wurde. Der Name der Datei fehlt,
+ * weil Android hier nur eine interne Kennung wie "document:38" liefert.
+ */
+export async function pickCsvFile(): Promise<Uint8Array | null> {
   // Viele Dateimanager kennen CSV nicht als eigenen Typ. Deshalb keine Einschränkung.
   const picked = await File.pickFileAsync({ mimeTypes: ['*/*'] });
   if (picked.canceled) return null;
   const file = picked.result;
   try {
     if (file.size > MAX_FILE_BYTES) throw new StatementError('Die Datei ist größer als 10 MB.');
-    return { name: file.name, bytes: await file.bytes() };
+    return await file.bytes();
   } finally {
     // Nur iOS legt eine Kopie an. Auf Android wäre es das Original.
     if (Platform.OS === 'ios') file.delete();

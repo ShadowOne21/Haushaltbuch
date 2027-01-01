@@ -179,7 +179,7 @@ describe('Haushaltsbuch', () => {
   it('importiert eine Bankdatei nach der Vorschau und überspringt sie beim zweiten Mal', async () => {
     const text =
       'Buchungstag;Empfänger;Verwendungszweck;Betrag\n30.12.2026;REWE;x;-42,80\n29.12.2026;Unbekannt;y;-10,00';
-    jest.mocked(pickCsvFile).mockResolvedValue({ name: 'umsatz.csv', bytes: new TextEncoder().encode(text) });
+    jest.mocked(pickCsvFile).mockResolvedValue(new TextEncoder().encode(text));
     await open('/');
     await setUp();
     await addAccount('Giro', '1.000,00');
@@ -198,7 +198,7 @@ describe('Haushaltsbuch', () => {
   });
 
   it('legt eine Unterkategorie an und zeigt eine unlesbare Datei verständlich an', async () => {
-    jest.mocked(pickCsvFile).mockResolvedValue({ name: 'x', bytes: new TextEncoder().encode('Hallo') });
+    jest.mocked(pickCsvFile).mockResolvedValue(new TextEncoder().encode('Hallo'));
     await open('/');
     await setUp();
     await act(async () => router.push('/kategorien'));

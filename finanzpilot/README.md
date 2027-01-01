@@ -22,7 +22,8 @@ eignet sich also nicht für echte Finanzdaten.
 Auf dem Telefon braucht die App einen eigenen Entwicklungs-Build, weil Expo Go weder SQLCipher noch Argon2id
 enthält:
 
-- **Android:** `npx expo run:android` (mit Android Studio)
+- **Android:** `npx expo run:android` (mit Android Studio). Unter Windows sollte das Repository in einem kurzen
+  Ordner wie `C:\fp` liegen, sonst kann der Build mit "Filename longer than 260 characters" abbrechen.
 - **iOS:** `npx expo run:ios` (nur auf einem Mac) oder `npx eas-cli build --platform ios` (mit Expo-Konto und
   Apple-Entwicklerkonto)
 

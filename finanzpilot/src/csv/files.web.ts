@@ -1,6 +1,4 @@
-import type { PickedFile } from './files';
-
-export function pickCsvFile(): Promise<PickedFile | null> {
+export function pickCsvFile(): Promise<Uint8Array | null> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -9,7 +7,7 @@ export function pickCsvFile(): Promise<PickedFile | null> {
     input.onchange = () => {
       const file = input.files?.[0];
       if (!file) return resolve(null);
-      file.arrayBuffer().then((buffer) => resolve({ name: file.name, bytes: new Uint8Array(buffer) }), reject);
+      file.arrayBuffer().then((buffer) => resolve(new Uint8Array(buffer)), reject);
     };
     input.click();
   });
