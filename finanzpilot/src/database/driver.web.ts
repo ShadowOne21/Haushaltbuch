@@ -13,6 +13,9 @@ export async function openDatabase(_key: Uint8Array): Promise<SQLite.SQLiteDatab
   return db;
 }
 
+/** Ohne Verschlüsselung gibt es im Browser nichts zu tun. */
+export async function changeKey(): Promise<void> {}
+
 export function databaseExists(): boolean {
   return exists;
 }

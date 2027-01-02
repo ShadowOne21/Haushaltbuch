@@ -16,6 +16,7 @@ export const transactionSources = {
   manual: 'Von Hand',
   receipt: 'Quittung',
   csv: 'CSV-Import',
+  bank: 'Bankabruf',
 } as const;
 
 export type TransactionSource = keyof typeof transactionSources;
@@ -35,6 +36,8 @@ export type NewTransaction = {
   categoryId: string | null;
   note: string | null;
   source: TransactionSource;
+  /** Vorgemerkt: Die Bank hat den Umsatz noch nicht endgültig gebucht. */
+  pending?: boolean;
 };
 
 export type Transaction = NewTransaction & { id: number };

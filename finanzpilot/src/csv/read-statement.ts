@@ -15,6 +15,8 @@ export type StatementRow = {
   purpose: string;
   counterpartyIban: string | null;
   original: OriginalFields;
+  /** Kennung der Bank. Fehlt in Dateien, dann erkennt die App den Umsatz an seinem Inhalt. */
+  externalId?: string;
 };
 
 export type Statement = {

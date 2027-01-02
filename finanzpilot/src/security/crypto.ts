@@ -2,6 +2,7 @@ import QuickCrypto, {
   argon2,
   createCipheriv,
   createDecipheriv,
+  createSign,
   randomBytes as nativeRandomBytes,
 } from 'react-native-quick-crypto';
 
@@ -62,6 +63,13 @@ export async function unseal(
   } catch {
     throw new DecryptionError('Falscher Schlüssel oder veränderte Daten.');
   }
+}
+
+/** Unterschreibt mit RSA und SHA-256. privateKey ist ein Schlüssel im PEM-Format. */
+export async function signRs256(privateKey: string, text: string): Promise<Uint8Array> {
+  const signer = createSign('RSA-SHA256');
+  signer.update(text);
+  return new Uint8Array(signer.sign(privateKey));
 }
 
 function concat(parts: Uint8Array[]): Uint8Array {

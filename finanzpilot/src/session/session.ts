@@ -1,14 +1,20 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { createBackup, readBackup, restoreBackup } from '@/backup/backup';
 import { createAccountsRepository } from '@/database/accounts-repository';
 import { createCategoriesRepository } from '@/database/categories-repository';
 import { createCategoryRulesRepository } from '@/database/category-rules-repository';
+import { createActivityRepository } from '@/database/activity-repository';
+import { createBankRepository } from '@/database/bank-repository';
+import { createBudgetsRepository, createGoalsRepository } from '@/database/planning-repository';
 import { createRecurringRepository } from '@/database/recurring-repository';
+import { createSavingsRepository } from '@/database/savings-repository';
 import {
   createSettingsRepository,
   type AutoLockSeconds,
 } from '@/database/settings-repository';
 import { createTransactionsRepository } from '@/database/transactions-repository';
+import { today } from '@/domain/date';
 import type { UnlockResult, Vault } from '@/security/vault';
 
 export type SessionState =
@@ -32,6 +38,8 @@ const SYSTEM_DIALOG_SECONDS = 60;
 
 type DatabaseDriver = {
   openDatabase: (key: Uint8Array) => Promise<SQLiteDatabase>;
+  /** Verschlüsselt die ganze Datenbank mit einem neuen Schlüssel. */
+  changeKey: (db: SQLiteDatabase, key: Uint8Array) => Promise<void>;
   databaseExists: () => boolean;
   deleteDatabase: () => Promise<void>;
 };
@@ -122,7 +130,20 @@ export function createSession(vault: Vault, driver: DatabaseDriver, now = Date.n
     async unlock(password: string): Promise<Exclude<UnlockResult, { key: Uint8Array }> | null> {
       const result = await vault.unlock(password);
       if (result.status !== 'unlocked') return result;
-      await openWith(result.key);
+      if (!(await vault.hasPendingRotation())) {
+        await openWith(result.key);
+        return null;
+      }
+      // Ein Schlüsselwechsel wurde unterbrochen. Einer der beiden Schlüssel passt.
+      try {
+        await openWith(result.key);
+        await vault.discardRotation();
+      } catch (error) {
+        const next = await vault.unlockNext(password);
+        if (!next) throw error;
+        await openWith(next);
+        await vault.commitRotation();
+      }
       return null;
     },
 
@@ -143,12 +164,52 @@ export function createSession(vault: Vault, driver: DatabaseDriver, now = Date.n
     accounts: () => createAccountsRepository(requireOpen().db),
     categories: () => createCategoriesRepository(requireOpen().db),
     categoryRules: () => createCategoryRulesRepository(requireOpen().db),
+    activity: () => createActivityRepository(requireOpen().db),
+    bank: () => createBankRepository(requireOpen().db),
+    budgets: () => createBudgetsRepository(requireOpen().db),
+    goals: () => createGoalsRepository(requireOpen().db),
     recurring: () => createRecurringRepository(requireOpen().db),
+    savings: () => createSavingsRepository(requireOpen().db),
+    settings: () => createSettingsRepository(requireOpen().db),
     transactions: () => createTransactionsRepository(requireOpen().db),
 
     changePassword: (current: string, next: string) => {
       requireOpen();
       return vault.changePassword(current, next);
+    },
+
+    /** Ersetzt den Datenbankschlüssel. Das Master-Passwort bleibt gleich. */
+    async rotateKey(password: string): Promise<UnlockResult['status']> {
+      const { key: previous, db, state: before } = requireOpen();
+      const result = await vault.prepareRotation(password);
+      if (result.status !== 'unlocked') return result.status;
+      // Die Kopie hinter der Biometrie enthält den alten Schlüssel.
+      await vault.disableBiometrics();
+      await driver.changeKey(db, result.key);
+      await vault.commitRotation();
+      open = { key: result.key, db };
+      previous.fill(0);
+      let biometricsEnabled = false;
+      if (before.biometricsEnabled) {
+        try {
+          await vault.enableBiometrics(result.key);
+          biometricsEnabled = true;
+        } catch {
+          // Abgelehnt oder nicht verfügbar. Dann bleibt sie aus und lässt sich neu einschalten.
+        }
+      }
+      if (state.status === 'unlocked') setState({ ...state, biometricsEnabled });
+      return 'unlocked';
+    },
+
+    createBackup: (password: string) => createBackup(requireOpen().db, password, today()),
+
+    /** Ersetzt alle Daten durch die aus dem Backup. Passwort und Bankzugang dieses Geräts bleiben. */
+    async restoreBackup(file: Uint8Array, password: string) {
+      const { db } = requireOpen();
+      await restoreBackup(db, await readBackup(file, password));
+      const autoLock = await createSettingsRepository(db).getAutoLock();
+      if (state.status === 'unlocked') setState({ ...state, autoLock });
     },
 
     async setBiometrics(enabled: boolean) {

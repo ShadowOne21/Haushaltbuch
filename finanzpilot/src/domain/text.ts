@@ -32,5 +32,19 @@ export function merchantKey(description: string): string {
  * muss in Vergleichsform sein. Wechselnde Nummern dazwischen stören nicht.
  */
 export function containsPattern(text: string, pattern: string): boolean {
-  return [normalizeText(text), merchantKey(text)].some((form) => ` ${form} `.includes(` ${pattern} `));
+  return formsOf(text).some((form) => form.includes(` ${pattern} `));
+}
+
+const MAX_REMEMBERED = 5000;
+const remembered = new Map<string, string[]>();
+
+/** Dieselben Namen kommen tausendfach vor. Ohne Merken dauert die Prognose auf dem Telefon Sekunden. */
+function formsOf(text: string): string[] {
+  let forms = remembered.get(text);
+  if (!forms) {
+    if (remembered.size >= MAX_REMEMBERED) remembered.clear();
+    forms = [` ${normalizeText(text)} `, ` ${merchantKey(text)} `];
+    remembered.set(text, forms);
+  }
+  return forms;
 }

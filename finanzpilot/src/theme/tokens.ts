@@ -15,6 +15,9 @@ const light = {
   onHero: '#FFFFFF',
   onHeroMuted: '#B9D6C8',
   heroAccent: '#1C5141',
+  /** Balken in Diagrammen, auch bei Farbfehlsichtigkeit unterscheidbar. */
+  chartIncome: '#1F7A55',
+  chartExpense: '#D9822B',
 };
 
 export type ThemeColors = typeof light;
@@ -34,6 +37,8 @@ const dark: ThemeColors = {
   onHero: '#F2FAF5',
   onHeroMuted: '#B3D2C2',
   heroAccent: '#20523E',
+  chartIncome: '#3FA37A',
+  chartExpense: '#D9822B',
 };
 
 export const colors = { light, dark };

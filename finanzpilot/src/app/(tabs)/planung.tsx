@@ -2,16 +2,22 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAction } from '@/bookkeeping/use-action';
-import { useAutomation } from '@/bookkeeping/use-automation';
+import { BudgetRow, GoalRow } from '@/bookkeeping/plan-rows';
+import { usePlan } from '@/bookkeeping/use-plan';
 import { Amount } from '@/components/amount';
+import { ActionRow } from '@/components/action-row';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
+import { SummaryRow } from '@/components/summary-row';
 import { TabScreen } from '@/components/tab-screen';
+import { budgetStatus } from '@/domain/budgets';
 import { categoryIcon, type Category } from '@/domain/categories';
-import { addDays, addMonths, formatDate, monthOf, today } from '@/domain/date';
+import { addDays, endOfMonth, formatDate, monthOf, today } from '@/domain/date';
+import { averageSurplus } from '@/domain/forecast';
+import { savedFor } from '@/domain/goals';
 import { formatEuro } from '@/domain/money';
 import {
   detectRecurring,
@@ -34,18 +40,18 @@ const signed = ({ kind, cents }: NewRecurringRule) => (kind === 'income' ? cents
 export default function PlanningScreen() {
   const router = useRouter();
   const { session } = useSession();
-  const { automation, failed, reload } = useAutomation();
+  const { plan, failed, reload } = usePlan();
   const { busy, error, run } = useAction();
 
-  const { recurring: rules = [], transactions = [], categories = [], ignored = [] } = automation ?? {};
+  const { recurring: rules = [], transactions = [], categories = [], ignored = [] } = plan ?? {};
   const now = today();
-  const endOfMonth = addDays(`${monthOf(addMonths(now, 1))}-01`, -1);
+  const monthEnd = endOfMonth(monthOf(now));
   const upcomingUntil = addDays(now, UPCOMING_DAYS);
   const occurrences = resolveOccurrences(
     rules,
     transactions,
     now,
-    upcomingUntil > endOfMonth ? upcomingUntil : endOfMonth,
+    upcomingUntil > monthEnd ? upcomingUntil : monthEnd,
   );
   const suggestions = detectRecurring({ transactions, rules, ignored, today: now });
   const active = rules.filter(({ endDate }) => !endDate || endDate >= now);
@@ -65,6 +71,56 @@ export default function PlanningScreen() {
     <TabScreen title="Planung">
       {failed && <AppText color="expense">Deine Planung konnte nicht geladen werden.</AppText>}
       {error && <AppText color="expense">{error}</AppText>}
+
+      {plan && (
+        <>
+          <View style={styles.section}>
+            <AppText variant="heading">Budgets</AppText>
+            {plan.budgets.length > 0 ? (
+              <Card>
+                {budgetStatus(plan.budgets, plan, now).map((status) => (
+                  <BudgetRow
+                    key={status.budget.categoryId}
+                    status={status}
+                    categories={categories}
+                    onPress={() =>
+                      router.push({ pathname: '/budget', params: { categoryId: status.budget.categoryId } })
+                    }
+                  />
+                ))}
+              </Card>
+            ) : (
+              <AppText color="textMuted">Lege fest, wie viel du in einer Kategorie höchstens ausgeben willst.</AppText>
+            )}
+            <Button label="Budget anlegen" variant="secondary" onPress={() => router.push('/budget')} />
+          </View>
+          <View style={styles.section}>
+            <AppText variant="heading">Sparziele</AppText>
+            {plan.goals.length > 0 ? (
+              <Card>
+                {plan.goals.map((goal) => (
+                  <GoalRow
+                    key={goal.id}
+                    goal={goal}
+                    saved={savedFor(goal, plan, now)}
+                    monthlySurplus={averageSurplus(transactions, now)}
+                    onPress={() => router.push({ pathname: '/sparziel', params: { id: String(goal.id) } })}
+                  />
+                ))}
+              </Card>
+            ) : (
+              <AppText color="textMuted">Spare auf etwas Bestimmtes, zum Beispiel Urlaub oder eine Reserve.</AppText>
+            )}
+            <Button label="Sparziel anlegen" variant="secondary" onPress={() => router.push('/sparziel')} />
+            <ActionRow
+              icon={{ ios: 'arrow.right.circle', android: 'savings' }}
+              title="Sparautomatik"
+              description="Vorschläge, wann du wie viel zur Seite legst"
+              onPress={() => router.push('/sparautomatik')}
+            />
+          </View>
+        </>
+      )}
 
       {active.length > 0 && (
         <Card>
@@ -128,7 +184,7 @@ export default function PlanningScreen() {
         </View>
       )}
 
-      {automation && rules.length === 0 && suggestions.length === 0 && (
+      {plan && rules.length === 0 && suggestions.length === 0 && (
         <EmptyState
           icon={{ ios: 'arrow.triangle.2.circlepath', android: 'autorenew' }}
           title="Noch keine festen Zahlungen"
@@ -205,18 +261,8 @@ function OccurrenceRow({ item: { rule, dueDate, state }, onPress }: { item: Occu
   );
 }
 
-function SummaryRow({ label, cents }: { label: string; cents: number }) {
-  return (
-    <View style={styles.summary}>
-      <AppText style={styles.text}>{label}</AppText>
-      <Amount cents={cents} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   section: { gap: spacing.md },
-  summary: { flexDirection: 'row', gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouchSize + spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pressed: { opacity: 0.6 },

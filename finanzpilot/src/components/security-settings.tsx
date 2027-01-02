@@ -53,6 +53,11 @@ export function SecuritySettings() {
           variant="secondary"
           onPress={() => router.push('/passwort-aendern')}
         />
+        <Button
+          label="Schlüssel erneuern"
+          variant="ghost"
+          onPress={() => router.push('/schluessel-wechseln')}
+        />
       </Card>
       <Card accessibilityRole="radiogroup">
         <AppText variant="heading">Automatisch sperren</AppText>

@@ -4,7 +4,7 @@ import { AppText } from '@/components/app-text';
 import { Card } from '@/components/card';
 import { ConfirmButton } from '@/components/confirm-button';
 import { exportCsv } from '@/csv/export-csv';
-import { saveCsvFile } from '@/csv/files';
+import { saveFile } from '@/csv/files';
 import { today } from '@/domain/date';
 import { useSession } from '@/session/session-provider';
 
@@ -22,7 +22,7 @@ export function ExportCard() {
     const categories = await session.categories().list();
     const content = exportCsv(transactions, accounts, categories);
     setSaved(
-      await session.duringSystemDialog(() => saveCsvFile(`FinanzPilot-Buchungen-${today()}.csv`, content)),
+      await session.duringSystemDialog(() => saveFile(`FinanzPilot-Buchungen-${today()}.csv`, 'text/csv', content)),
     );
   }
 

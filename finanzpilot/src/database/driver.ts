@@ -25,6 +25,13 @@ export async function openDatabase(key: Uint8Array): Promise<SQLite.SQLiteDataba
   }
 }
 
+export async function changeKey(db: SQLite.SQLiteDatabase, key: Uint8Array): Promise<void> {
+  await db.execAsync(`PRAGMA rekey = "x'${toHex(key)}'"`);
+  // Erst wenn die Datenbank mit dem neuen Schlüssel lesbar ist, darf der alte weg.
+  const check = await openDatabase(key);
+  await check.closeAsync();
+}
+
 export function databaseExists(): boolean {
   return new File(toUri(SQLite.defaultDatabaseDirectory), FILE_NAME).exists;
 }

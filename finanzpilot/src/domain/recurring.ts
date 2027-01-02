@@ -45,7 +45,9 @@ const GRACE_DAYS = 3;
 const MAX_AMOUNT_FACTOR = 2;
 
 /** Alle Termine vom ersten bis einschließlich until. */
-export function dueDates(rule: NewRecurringRule, until: IsoDate): IsoDate[] {
+export function dueDates(
+  rule: Pick<NewRecurringRule, 'startDate' | 'endDate' | 'interval'>,
+  until: IsoDate): IsoDate[] {
   const end = rule.endDate && rule.endDate < until ? rule.endDate : until;
   const { months } = intervals[rule.interval];
   const dates: IsoDate[] = [];
@@ -59,6 +61,14 @@ export function dueDates(rule: NewRecurringRule, until: IsoDate): IsoDate[] {
 
 function similarAmount(a: Cents, b: Cents): boolean {
   return Math.max(a, b) <= Math.min(a, b) * MAX_AMOUNT_FACTOR;
+}
+
+/** Gehört die Buchung dem Namen und Betrag nach zu dieser Zahlung? */
+export function matchesRule(
+  rule: NewRecurringRule,
+  { kind, cents, description }: Pick<Transaction, 'kind' | 'cents' | 'description'>,
+): boolean {
+  return kind === rule.kind && similarAmount(cents, rule.cents) && containsPattern(description, rule.pattern);
 }
 
 /**
@@ -75,12 +85,9 @@ export function resolveOccurrences(
   const open: { rule: RecurringRule; dueDate: IsoDate; key: string }[] = [];
   for (const rule of rules) {
     const { tolerance } = intervals[rule.interval];
+    const earliest = addDays(rule.startDate, -tolerance);
     const candidates = transactions.filter(
-      ({ kind, cents, description, date }) =>
-        kind === rule.kind &&
-        date >= addDays(rule.startDate, -tolerance) &&
-        similarAmount(cents, rule.cents) &&
-        containsPattern(description, rule.pattern),
+      (transaction) => transaction.date >= earliest && matchesRule(rule, transaction),
     );
     for (const dueDate of dueDates(rule, until)) {
       const key = `${rule.id}|${dueDate}`;
@@ -155,13 +162,7 @@ export function detectRecurring(input: {
     if ((kind !== 'expense' && kind !== 'income') || date > today) continue;
     const pattern = merchantKey(description);
     if (!pattern || ignored.some((item) => item.kind === kind && item.pattern === pattern)) continue;
-    const known = rules.some(
-      (rule) =>
-        rule.kind === kind &&
-        containsPattern(description, rule.pattern) &&
-        similarAmount(rule.cents, transaction.cents),
-    );
-    if (known) continue;
+    if (rules.some((rule) => matchesRule(rule, transaction))) continue;
     const key = `${kind}|${pattern}`;
     const group = groups.get(key);
     if (group) group.push(transaction);

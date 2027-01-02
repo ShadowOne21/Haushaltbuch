@@ -70,6 +70,17 @@ function Navigation() {
         <Stack.Screen name="kategorien" options={{ title: 'Kategorien' }} />
         <Stack.Screen name="regeln" options={{ title: 'Regeln' }} />
         <Stack.Screen name="dauerzahlung" options={{ title: 'Wiederkehrende Zahlung' }} />
+        <Stack.Screen name="auswertung" options={{ title: 'Auswertung' }} />
+        <Stack.Screen name="budget" options={{ title: 'Budget' }} />
+        <Stack.Screen name="sparziel" options={{ title: 'Sparziel' }} />
+        <Stack.Screen name="sparautomatik" options={{ title: 'Sparautomatik' }} />
+        <Stack.Screen name="sparregel" options={{ title: 'Sparregel' }} />
+        <Stack.Screen name="ueberweisung" options={{ title: 'Sparvorschlag' }} />
+        <Stack.Screen name="neuigkeiten" options={{ title: 'Neuigkeiten' }} />
+        <Stack.Screen name="benachrichtigungen" options={{ title: 'Mitteilungen' }} />
+        <Stack.Screen name="bank" options={{ title: 'Bankverbindung' }} />
+        <Stack.Screen name="backup" options={{ title: 'Backup' }} />
+        <Stack.Screen name="schluessel-wechseln" options={{ title: 'Schlüssel erneuern' }} />
         <Stack.Screen name="einstellungen" options={{ title: 'Einstellungen' }} />
         <Stack.Screen name="passwort-aendern" options={{ title: 'Passwort ändern' }} />
         <Stack.Screen name="designsystem" options={{ title: 'Designsystem' }} />

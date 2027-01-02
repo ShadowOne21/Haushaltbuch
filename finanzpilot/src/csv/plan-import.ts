@@ -40,11 +40,14 @@ type PlanInput = {
   rules: CategoryRule[];
   transactions: Transaction[];
   imports: ImportRecord[];
+  source?: 'csv' | 'bank';
 };
 
 /** Zwischen zwei eigenen Konten kann ein Wochenende mit Feiertagen liegen. */
 const TRANSFER_DAYS = 5;
 const DUPLICATE_DAYS = 3;
+/** So lange kann eine Kartenzahlung vorgemerkt bleiben. */
+const PENDING_DAYS = 10;
 const MAX_DESCRIPTION = 80;
 
 const cardSettlement = /(kredit|visa|master)\s?-?(karten?|card)?.{0,20}abrechnung|abrechnung.{0,20}(kreditkarte|visa|mastercard)/i;
@@ -60,6 +63,11 @@ function describe({ counterparty, purpose }: StatementRow): string {
   return findStatementMerchant([text])?.name ?? (text || 'Ohne Beschreibung');
 }
 
+/** Aus einer vorgemerkten Buchung wird eine endgültige, mit dem Buchungstag der Bank. */
+function settle(transaction: Transaction, { date }: StatementRow): Transaction {
+  return transaction.pending ? { ...transaction, date, pending: false } : transaction;
+}
+
 function shorten(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, MAX_DESCRIPTION).trim();
 }
@@ -67,7 +75,8 @@ function shorten(text: string): string {
 /** Gleiche Umsätze am selben Tag sind echt. Deshalb zählt mit, der wievielte es in der Datei ist. */
 function createKeyMaker(accountId: number) {
   const seen = new Map<string, number>();
-  return ({ date, cents, counterparty, purpose }: StatementRow): string => {
+  return ({ date, cents, counterparty, purpose, externalId }: StatementRow): string => {
+    if (externalId) return `${accountId}|id|${externalId}`;
     const text = `${counterparty}|${purpose}`.toLowerCase().replace(/\s+/g, ' ');
     const base = `${accountId}|${date}|${cents}|${text}`;
     const count = (seen.get(base) ?? 0) + 1;
@@ -106,7 +115,8 @@ export function planImport(input: PlanInput): ImportPlan {
         (transaction) =>
           !taken.has(transaction.id) &&
           // Schon importiert, aber mit anderem Text: Die Bank hat ihr Format geändert. Dann muss der Tag stimmen.
-          daysBetween(transaction.date, row.date) <= (importedIds.has(transaction.id) ? 0 : days) &&
+          daysBetween(transaction.date, row.date) <=
+            (importedIds.has(transaction.id) ? 0 : transaction.pending ? PENDING_DAYS : days) &&
           accept(transaction),
       )
       .sort((a, b) => daysBetween(a.date, row.date) - daysBetween(b.date, row.date))[0];
@@ -132,7 +142,7 @@ export function planImport(input: PlanInput): ImportPlan {
           `${row.counterparty} ${row.purpose}`,
         )?.categoryId ?? null,
       note: null,
-      source: 'csv',
+      source: input.source ?? 'csv',
     };
   }
 
@@ -157,7 +167,7 @@ export function planImport(input: PlanInput): ImportPlan {
       transaction.kind === 'transfer' && effectOn(transaction, account.id) === row.cents;
 
     const transfer = findMatch(row, TRANSFER_DAYS, isTransferHere);
-    if (transfer) return { status: 'transfer', transaction: transfer, asNew: null };
+    if (transfer) return { status: 'transfer', transaction: settle(transfer, row), asNew: null };
 
     const counterpart = findOwnCounterpart(row);
     if (counterpart) {
@@ -173,13 +183,13 @@ export function planImport(input: PlanInput): ImportPlan {
         TRANSFER_DAYS,
         (item) => item.kind !== 'transfer' && effectOn(item, counterpart.id) === -row.cents,
       );
-      if (otherSide) return { status: 'transfer', transaction: { ...otherSide, ...between }, asNew: null };
+      if (otherSide) return { status: 'transfer', transaction: { ...settle(otherSide, row), ...between }, asNew: null };
       const known = findKnown(row);
       const target = row.cents < 0 ? counterpart : account;
       const description =
         target.kind === 'credit_card' ? 'Kreditkartenabrechnung' : shorten(row.purpose) || 'Umbuchung';
       const asNew = { ...draft(row), ...between, description };
-      if (known) return { status: 'maybe-known', transaction: { ...known, ...between }, asNew };
+      if (known) return { status: 'maybe-known', transaction: { ...settle(known, row), ...between }, asNew };
       return { status: 'new', transaction: asNew, asNew: null };
     }
 
@@ -187,7 +197,7 @@ export function planImport(input: PlanInput): ImportPlan {
     if (known) {
       return {
         status: 'maybe-known',
-        transaction: { ...known, accountId: account.id, valueDate: known.valueDate ?? row.valueDate },
+        transaction: { ...settle(known, row), accountId: account.id, valueDate: known.valueDate ?? row.valueDate },
         asNew: draft(row),
       };
     }

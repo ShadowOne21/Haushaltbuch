@@ -16,6 +16,8 @@ const MINUTE = 60_000;
 const WAIT_TIMES = [MINUTE / 2, MINUTE, 5 * MINUTE, 15 * MINUTE, 60 * MINUTE];
 
 const VAULT = 'vault';
+/** Neuer Schlüssel, während die Datenbank gerade umgeschlüsselt wird. */
+const NEXT_VAULT = 'vault-next';
 const ATTEMPTS = 'attempts';
 const BIOMETRIC_ENABLED = 'biometric-enabled';
 
@@ -54,7 +56,7 @@ export function createVault(storage: SecureStorage, now: () => number = Date.now
   async function wrap(key: Uint8Array, password: string): Promise<VaultRecord> {
     const salt = randomBytes(16);
     const kdf = { name: 'argon2id' as const, ...KDF_PARAMS, salt: toHex(salt) };
-    const passwordKey = await deriveKey(normalize(password), { ...KDF_PARAMS, salt });
+    const passwordKey = await deriveKey(normalizePassword(password), { ...KDF_PARAMS, salt });
     try {
       const { nonce, ciphertext } = await seal(passwordKey, key, contextOf(kdf));
       return { version: 1, kdf, nonce: toHex(nonce), wrappedKey: toHex(ciphertext) };
@@ -63,8 +65,8 @@ export function createVault(storage: SecureStorage, now: () => number = Date.now
     }
   }
 
-  async function readRecord(): Promise<VaultRecord> {
-    const stored = await storage.get(VAULT);
+  async function readRecord(name = VAULT): Promise<VaultRecord> {
+    const stored = await storage.get(name);
     if (stored === null) throw new Error('Es ist kein Schlüssel gespeichert.');
     return vaultSchema.parse(JSON.parse(stored));
   }
@@ -92,18 +94,24 @@ export function createVault(storage: SecureStorage, now: () => number = Date.now
     const { failed } = await readAttempts();
     await storage.set(ATTEMPTS, JSON.stringify({ failed: failed + 1, lastFailedAt: now() }));
 
+    const key = await unwrap(record, password);
+    if (!key) return { status: 'wrong-password' };
+    await storage.remove(ATTEMPTS);
+    return { status: 'unlocked', key };
+  }
+
+  /** Gibt null zurück, wenn das Passwort nicht passt. */
+  async function unwrap(record: VaultRecord, password: string): Promise<Uint8Array | null> {
     const { salt, ...params } = record.kdf;
-    const passwordKey = await deriveKey(normalize(password), { ...params, salt: fromHex(salt) });
+    const passwordKey = await deriveKey(normalizePassword(password), { ...params, salt: fromHex(salt) });
     try {
-      const key = await unseal(
+      return await unseal(
         passwordKey,
         { nonce: fromHex(record.nonce), ciphertext: fromHex(record.wrappedKey) },
         contextOf(record.kdf),
       );
-      await storage.remove(ATTEMPTS);
-      return { status: 'unlocked', key };
     } catch (error) {
-      if (error instanceof DecryptionError) return { status: 'wrong-password' };
+      if (error instanceof DecryptionError) return null;
       throw error;
     } finally {
       passwordKey.fill(0);
@@ -125,6 +133,7 @@ export function createVault(storage: SecureStorage, now: () => number = Date.now
       const record = await wrap(key, password);
       await disableBiometrics();
       await storage.remove(ATTEMPTS);
+      await storage.remove(NEXT_VAULT);
       await storage.set(VAULT, JSON.stringify(record));
       return key;
     },
@@ -144,6 +153,27 @@ export function createVault(storage: SecureStorage, now: () => number = Date.now
       }
       return 'unlocked';
     },
+
+    /**
+     * Der Wechsel des Datenbankschlüssels läuft in drei Schritten, damit ein Absturz nie
+     * Daten kostet: neuen Schlüssel sichern, Datenbank umschlüsseln, alten ersetzen.
+     * Dazwischen gibt es beide, und beim Entsperren zeigt sich, welcher passt.
+     */
+    async prepareRotation(password: string): Promise<UnlockResult> {
+      const result = await unlock(password);
+      if (result.status !== 'unlocked') return result;
+      result.key.fill(0);
+      const key = randomBytes(32);
+      await storage.set(NEXT_VAULT, JSON.stringify(await wrap(key, password)));
+      return { status: 'unlocked', key };
+    },
+    hasPendingRotation: async () => (await storage.get(NEXT_VAULT)) !== null,
+    unlockNext: async (password: string) => unwrap(await readRecord(NEXT_VAULT), password),
+    async commitRotation() {
+      await storage.set(VAULT, JSON.stringify(await readRecord(NEXT_VAULT)));
+      await storage.remove(NEXT_VAULT);
+    },
+    discardRotation: () => storage.remove(NEXT_VAULT),
 
     isBiometricAvailable: () => storage.biometric.isAvailable(),
     isBiometricEnabled: async () => (await storage.get(BIOMETRIC_ENABLED)) === 'true',
@@ -168,6 +198,7 @@ export function createVault(storage: SecureStorage, now: () => number = Date.now
     async destroy() {
       await disableBiometrics();
       await storage.remove(ATTEMPTS);
+      await storage.remove(NEXT_VAULT);
       await storage.remove(VAULT);
     },
   };
@@ -176,12 +207,12 @@ export function createVault(storage: SecureStorage, now: () => number = Date.now
 export type Vault = ReturnType<typeof createVault>;
 
 /** Gleiche Zeichen ergeben auf jeder Tastatur dieselben Bytes. */
-function normalize(password: string): string {
+export function normalizePassword(password: string): string {
   return password.normalize('NFKC');
 }
 
 export function isLongEnough(password: string): boolean {
-  return [...normalize(password)].length >= MIN_PASSWORD_LENGTH;
+  return [...normalizePassword(password)].length >= MIN_PASSWORD_LENGTH;
 }
 
 function assertLength(password: string) {
