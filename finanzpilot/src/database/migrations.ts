@@ -86,6 +86,37 @@ export const migrations: string[] = [
       (SELECT id FROM categories WHERE id = receipts.category), 'receipt'
     FROM receipts ORDER BY id;
   DROP TABLE receipts;`,
+  `CREATE TABLE category_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    pattern TEXT NOT NULL CHECK (pattern <> ''),
+    category_id TEXT NOT NULL REFERENCES categories (id)
+  ) STRICT;
+
+  CREATE TABLE recurring_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('expense', 'income')),
+    amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+    interval TEXT NOT NULL
+      CHECK (interval IN ('weekly', 'monthly', 'quarterly', 'half_yearly', 'yearly')),
+    start_date TEXT NOT NULL,
+    end_date TEXT,
+    pattern TEXT NOT NULL CHECK (pattern <> ''),
+    account_id INTEGER REFERENCES accounts (id) ON DELETE SET NULL,
+    category_id TEXT REFERENCES categories (id)
+  ) STRICT;
+
+  CREATE TABLE recurring_skips (
+    rule_id INTEGER NOT NULL REFERENCES recurring_rules (id) ON DELETE CASCADE,
+    due_date TEXT NOT NULL,
+    PRIMARY KEY (rule_id, due_date)
+  ) STRICT;
+
+  CREATE TABLE recurring_ignored (
+    kind TEXT NOT NULL CHECK (kind IN ('expense', 'income')),
+    pattern TEXT NOT NULL,
+    PRIMARY KEY (kind, pattern)
+  ) STRICT;`,
 ];
 
 export async function migrate(db: MigrationDatabase, steps: string[] = migrations) {

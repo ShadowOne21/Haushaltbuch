@@ -3,8 +3,8 @@
 Haushaltsbuch-App für Android und iOS, gebaut mit React Native, Expo SDK 58 und TypeScript.
 Sie ersetzt später die Android-WebView-App im Hauptverzeichnis, die bis dahin unverändert bleibt.
 
-**Stand:** Phase 3 (Haushaltsbuch). Konten, Buchungen, Kategorien sowie CSV-Import und -Export laufen auf der
-verschlüsselten Datenbank. Automatische Regeln folgen in Phase 4.
+**Stand:** Phase 4 (Automatisierung). Die App ordnet Kategorien über eigene Regeln, frühere Buchungen und bekannte
+Händler zu und erkennt wiederkehrende Zahlungen. Budgets, Sparziele und Auswertungen folgen in Phase 5.
 
 ## Starten
 
@@ -76,6 +76,18 @@ Betriebssystem (Root, Jailbreak) schützt das nicht. Die Wartezeit richtet sich 
 - Der Kontostand ist der Anfangsstand plus alle Buchungen bis heute. Wer den Kontostand ändert, verschiebt den
   Anfangsstand. Buchungen mit späterem Datum gelten als geplant.
 - Ohne sichere Zuordnung bleibt eine Buchung auf "Kategorie prüfen".
+
+### Automatische Zuordnung
+
+`categorize.ts` schlägt Kategorien in dieser Reihenfolge vor: eigene Regel, letzte Buchung mit gleichem Namen,
+mitgelieferte Händlerliste (`merchants.ts`). Passt nichts, bleibt es bei "Kategorie prüfen". Namen werden ohne
+Filialnummern und Rechtsformen verglichen (`text.ts`).
+
+### Wiederkehrende Zahlungen
+
+`recurring.ts` sucht gleichmäßige Abstände bei ähnlichem Betrag und macht daraus Vorschläge, die man bestätigt oder
+ablehnt. Gespeichert werden nur die Zahlung selbst und ausgefallene Termine. Welche Buchung zu welchem Termin gehört,
+rechnet die App jedes Mal neu aus, damit gelöschte oder geänderte Buchungen nie falsch verknüpft bleiben.
 
 ### CSV-Import
 

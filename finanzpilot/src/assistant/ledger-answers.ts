@@ -4,7 +4,7 @@ import { formatMonth, monthOf, shiftMonth, type IsoDate } from '@/domain/date';
 import { formatEuro } from '@/domain/money';
 import { expensesByCategory, totalsOf, type Transaction } from '@/domain/transactions';
 
-import { balancesOf } from './facts';
+import { balancesOf, runningCosts, type AssistantData } from './facts';
 
 type Topic = 'expenses' | 'income' | 'surplus' | 'ranking' | 'balance';
 type Period = { prefix: string; label: string };
@@ -40,6 +40,27 @@ const normalize = (text: string) =>
   text.toLowerCase().replace(/wieviel/g, 'wie viel').replace(/[?!.,:;"„“]/g, ' ').replace(/\s+/g, ' ').trim();
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const costs = '(?:abos|abonnements|fixkosten|dauerzahlungen|wiederkehrenden (?:zahlungen|ausgaben))';
+const RECURRING = new RegExp(
+  `^(?:(?:welche|wie viele) ${costs} habe ich|wie (?:hoch|teuer) sind meine ${costs}|` +
+    `(?:wie viel (?:zahle|bezahle) ich|was (?:zahle|bezahle) ich) (?:(?:im|pro) monat )?für (?:meine )?${costs}(?: (?:im|pro) monat)?|` +
+    `was kosten (?:mich )?meine ${costs}(?: (?:im|pro) monat)?)$`,
+  'u',
+);
+
+function recurringCosts({ recurring }: AssistantData, day: IsoDate) {
+  const items = runningCosts(recurring, day);
+  if (items.length === 0) {
+    return 'Du hast noch keine wiederkehrenden Ausgaben eingetragen. Das geht unter **Planung**.';
+  }
+  const total = items.reduce((sum, { perMonth }) => sum + perMonth, 0);
+  const rows = items.map(({ name, cents, interval }) => `• ${name}: ${formatEuro(cents)} ${interval}`);
+  return (
+    `Deine wiederkehrenden Ausgaben kosten umgerechnet **${formatEuro(total)}** im Monat.\n\n${rows.join('\n')}\n\n` +
+    'Gezählt sind alle eingetragenen Ausgaben, also auch Miete und Versicherungen.'
+  );
+}
 
 /** Nimmt den Zeitraum aus dem Text heraus. Ohne Jahr gilt der letzte solche Monat. */
 function takePeriod(text: string, day: IsoDate): { period: Period | null; rest: string } {
@@ -119,7 +140,8 @@ function balances({ accounts }: Ledger, booked: Transaction[], day: IsoDate) {
  * Beantwortet Fragen nach Summen direkt aus den Buchungen. null heißt: Die Frage passt auf
  * keine Regel. Lieber keine Antwort als eine Zahl zu einer anderen Frage.
  */
-export function answerFromLedger(questions: string[], ledger: Ledger, day: IsoDate): string | null {
+export function answerFromLedger(questions: string[], ledger: AssistantData, day: IsoDate): string | null {
+  if (RECURRING.test(normalize(questions[questions.length - 1] ?? ''))) return recurringCosts(ledger, day);
   const query = resolve(questions, day);
   if (!query?.topic) return null;
   const { topic, subject } = query;

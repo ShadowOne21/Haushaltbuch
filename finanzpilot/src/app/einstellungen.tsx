@@ -22,6 +22,12 @@ export default function SettingsScreen() {
         onPress={() => router.push('/kategorien')}
       />
       <ActionRow
+        icon={{ ios: 'wand.and.stars', android: 'auto_fix_high' }}
+        title="Regeln"
+        description="Bestimme, welche Buchung in welche Kategorie kommt"
+        onPress={() => router.push('/regeln')}
+      />
+      <ActionRow
         icon={{ ios: 'sparkles', android: 'auto_awesome' }}
         title="KI-Modell"
         description="Für Fragen zu allen Themen, läuft auf deinem Gerät"

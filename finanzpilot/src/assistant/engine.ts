@@ -1,7 +1,6 @@
-import type { Ledger } from '@/bookkeeping/use-ledger';
 import { today } from '@/domain/date';
 
-import { describeLedger } from './facts';
+import { describeLedger, type AssistantData } from './facts';
 import { answerFromLedger } from './ledger-answers';
 import { buildPrompt, findUnknownAmounts } from './prompt';
 import { calculate, explain } from './rules';
@@ -39,7 +38,7 @@ const AI_NOTE = 'Vom KI-Modell geschrieben. Es kann sich irren.';
  * Rechenfragen und Summen beantwortet immer geprüfte Logik. Nur alles andere geht an das
  * KI-Modell, falls es geladen ist.
  */
-export function createEngine(loadLedger: () => Promise<Ledger>, model: LanguageModel): AssistantEngine {
+export function createEngine(loadData: () => Promise<AssistantData>, model: LanguageModel): AssistantEngine {
   return {
     async reply(history, { onText, onNote, signal }) {
       const questions = history.filter(({ role }) => role === 'user').map(({ text }) => text);
@@ -56,7 +55,7 @@ export function createEngine(loadLedger: () => Promise<Ledger>, model: LanguageM
       const calculated = calculate(questions);
       if (calculated) return write(calculated);
 
-      const ledger = await loadLedger();
+      const ledger = await loadData();
       const exact = answerFromLedger(questions, ledger, day);
       if (exact) return write(exact);
       if (!model.isReady()) return write(explain(questions[questions.length - 1]));

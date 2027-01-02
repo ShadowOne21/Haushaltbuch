@@ -2,10 +2,26 @@ import type { Ledger } from '@/bookkeeping/use-ledger';
 import { categoryLabel, UNKNOWN_CATEGORY } from '@/domain/categories';
 import { formatDate, formatMonth, monthOf, shiftMonth, type IsoDate } from '@/domain/date';
 import { formatEuro, type Cents } from '@/domain/money';
+import { intervals, monthlyCents, type RecurringRule } from '@/domain/recurring';
 import { balanceOf, expensesByCategory, inMonth, totalsOf, type Transaction } from '@/domain/transactions';
 
 const MONTHS = 3;
 const LARGEST = 5;
+
+export type AssistantData = Ledger & { recurring: RecurringRule[] };
+
+/** Abos, Miete und andere wiederkehrende Ausgaben, die noch laufen. Die teuerste zuerst. */
+export function runningCosts(recurring: RecurringRule[], day: IsoDate) {
+  return recurring
+    .filter(({ kind, endDate }) => kind === 'expense' && (endDate === null || endDate >= day))
+    .map((rule) => ({
+      name: rule.name,
+      cents: rule.cents,
+      interval: intervals[rule.interval].label.toLowerCase(),
+      perMonth: monthlyCents(rule),
+    }))
+    .sort((a, b) => b.perMonth - a.perMonth);
+}
 
 /** Archivierte Konten zählen wie in der Übersicht mit, solange noch Geld darauf ist. */
 export function balancesOf(accounts: Ledger['accounts'], booked: Transaction[], day: IsoDate) {
@@ -19,7 +35,7 @@ export function balancesOf(accounts: Ledger['accounts'], booked: Transaction[], 
  * Unterschiede sind schon ausgerechnet, weil kleine Modelle sich leicht verrechnen.
  * IBANs und Notizen bleiben draußen.
  */
-export function describeLedger({ accounts, categories, transactions }: Ledger, day: IsoDate): string {
+export function describeLedger({ accounts, categories, transactions, recurring }: AssistantData, day: IsoDate): string {
   const booked = transactions.filter(({ date }) => date <= day);
   const balances = balancesOf(accounts, booked, day);
   const lines = [`Heute: ${formatDate(day)}`];
@@ -30,6 +46,13 @@ export function describeLedger({ accounts, categories, transactions }: Ledger, d
       : `Kontostände: ${balances.map(({ name, cents }) => `${name} ${formatEuro(cents)}`).join(', ')}. ` +
           `Zusammen ${formatEuro(balances.reduce((sum, { cents }) => sum + cents, 0))}.`,
   );
+  const costs = runningCosts(recurring, day);
+  if (costs.length > 0) {
+    lines.push(
+      `Wiederkehrende Ausgaben: ${costs.map(({ name, cents, interval }) => `${name} ${formatEuro(cents)} ${interval}`).join(', ')}. ` +
+        `Umgerechnet zusammen ${formatEuro(costs.reduce((sum, { perMonth }) => sum + perMonth, 0))} im Monat.`,
+    );
+  }
   if (booked.length === 0) return [...lines, 'Buchungen: noch keine'].join('\n');
 
   const current = monthOf(day);

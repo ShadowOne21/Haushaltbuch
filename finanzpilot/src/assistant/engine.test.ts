@@ -1,9 +1,8 @@
-import type { Ledger } from '@/bookkeeping/use-ledger';
 import { today } from '@/domain/date';
 import type { Transaction } from '@/domain/transactions';
 
 import { createEngine, type ChatTurn, type LanguageModel } from './engine';
-import { describeLedger } from './facts';
+import { describeLedger, type AssistantData } from './facts';
 import { answerFromLedger } from './ledger-answers';
 import { buildPrompt, findUnknownAmounts } from './prompt';
 
@@ -24,7 +23,19 @@ const booking = (
 });
 
 const account = { kind: 'checking', balanceDate: '2026-10-01', bankName: null, archived: false } as const;
-const ledger: Ledger = {
+const rule = (id: number, name: string, cents: number, more: object = {}) =>
+  ({
+    id, name, cents, kind: 'expense', interval: 'monthly', startDate: '2026-01-01', endDate: null,
+    pattern: name, accountId: null, categoryId: null, skipped: [], ...more,
+  }) as AssistantData['recurring'][number];
+
+const ledger: AssistantData = {
+  recurring: [
+    rule(1, 'Netflix', 1299),
+    rule(2, 'Versicherung', 12000, { interval: 'yearly' }),
+    rule(3, 'Gehalt', 245000, { kind: 'income' }),
+    rule(4, 'Altes Abo', 999, { endDate: '2026-12-31' }),
+  ],
   accounts: [
     { ...account, id: 1, name: 'Giro', openingCents: 100000, iban: 'DE89370400440532013000' },
     { ...account, id: 2, name: 'Sparen', openingCents: 0, iban: null },
@@ -73,7 +84,16 @@ describe('Genaue Antworten aus den Buchungen', () => {
     expect(ask(first, 'Und im November?', 'Und für Miete?')).toContain('November 2026 **0,00 €** für Wohnen');
   });
 
+  it.each(['Welche Abos habe ich?', 'Wie hoch sind meine Fixkosten?', 'Was zahle ich im Monat für Abonnements?'])(
+    '%s',
+    (question) => {
+      expect(ask(question)).toContain('**22,99 €** im Monat.\n\n• Netflix: 12,99 € monatlich\n• Versicherung: 120,00 € jährlich');
+      expect(ask(question)).not.toMatch(/Gehalt|Altes/);
+    },
+  );
+
   it.each([
+    'Welche Abos sollte ich kündigen?',
     'Warum habe ich im Dezember mehr ausgegeben als im November?',
     'Wie viel habe ich seit März ausgegeben?',
     'Wie viel habe ich im Restaurant ausgegeben?',
@@ -91,6 +111,7 @@ it('fasst die Daten ohne IBAN, Notizen und geplante Buchungen zusammen', () => {
   expect(facts).toContain('Giro 2.272,20 €, Sparen 200,00 €. Zusammen 2.472,20 €.');
   expect(facts).toContain('Dezember 2026: Einnahmen 2.450,00 €, Ausgaben 905,00 €, Überschuss 1.545,00 €');
   expect(facts).toContain('Dezember 2026 gegenüber November 2026: Ausgaben insgesamt 875,00 € mehr');
+  expect(facts).toContain('Netflix 12,99 € monatlich');
   expect(facts).not.toMatch(/DE89|geheime|Geplant/);
   expect(describeLedger({ ...ledger, accounts: [], transactions: [] }, DAY)).toContain('noch keine');
 });
