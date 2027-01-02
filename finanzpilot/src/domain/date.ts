@@ -16,6 +16,36 @@ export function formatDate(date: IsoDate): string {
   return date.split('-').reverse().join('.');
 }
 
+/** Monat als "JJJJ-MM". */
+export function monthOf(date: IsoDate): string {
+  return date.slice(0, 7);
+}
+
+export function shiftMonth(month: string, by: number): string {
+  const [year, index] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, index - 1 + by, 1)).toISOString().slice(0, 7);
+}
+
+const monthNames = [
+  'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+];
+
+export function formatMonth(month: string): string {
+  const [year, index] = month.split('-').map(Number);
+  return `${monthNames[index - 1]} ${year}`;
+}
+
+export function daysBetween(a: IsoDate, b: IsoDate): number {
+  return Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+}
+
+/** Liest "2026-12-31", wie es manche Banken exportieren. */
+export function parseIsoDate(input: string): IsoDate | null {
+  const match = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(input);
+  return match && toIso(Number(match[1]), Number(match[2]), Number(match[3]));
+}
+
 /** Liest "31.12.2026" oder "31.12.26". */
 export function parseDate(input: string): IsoDate | null {
   const match = /^\s*(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}|\d{2})\s*$/.exec(input);

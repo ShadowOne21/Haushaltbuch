@@ -3,8 +3,8 @@
 Haushaltsbuch-App für Android und iOS, gebaut mit React Native, Expo SDK 58 und TypeScript.
 Sie ersetzt später die Android-WebView-App im Hauptverzeichnis, die bis dahin unverändert bleibt.
 
-**Stand:** Phase 2 (Sicherheit). Die App verschlüsselt ihre Datenbank mit einem Master-Passwort. Konten und
-Buchungen folgen in Phase 3.
+**Stand:** Phase 3 (Haushaltsbuch). Konten, Buchungen, Kategorien sowie CSV-Import und -Export laufen auf der
+verschlüsselten Datenbank. Automatische Regeln folgen in Phase 4.
 
 ## Starten
 
@@ -22,7 +22,8 @@ eignet sich also nicht für echte Finanzdaten.
 Auf dem Telefon braucht die App einen eigenen Entwicklungs-Build, weil Expo Go weder SQLCipher noch Argon2id
 enthält:
 
-- **Android:** `npx expo run:android` (mit Android Studio)
+- **Android:** `npx expo run:android` (mit Android Studio). Unter Windows sollte das Repository in einem kurzen
+  Ordner wie `C:\fp` liegen, sonst kann der Build mit "Filename longer than 260 characters" abbrechen.
 - **iOS:** `npx expo run:ios` (nur auf einem Mac) oder `npx eas-cli build --platform ios` (mit Expo-Konto und
   Apple-Entwicklerkonto)
 
@@ -44,6 +45,8 @@ npm test
 | `src/theme` | Farben, Abstände und Schriftgrößen für hell und dunkel |
 | `src/domain` | Fachlogik ohne Oberfläche |
 | `src/assistant` | Chat mit dem Assistenten; `engine.ts` ist die Stelle, an der ein KI-Modell andockt |
+| `src/bookkeeping` | Gemeinsame Bausteine der Bildschirme für Konten und Buchungen |
+| `src/csv` | Bankdateien lesen, Import planen, Buchungen exportieren |
 | `src/receipts` | Quittungen fotografieren, auslesen und einsortieren |
 | `src/security` | Schlüsselverwaltung und Verschlüsselung |
 | `src/database` | Verschlüsselte Datenbank, Versionen und Repositories |
@@ -65,6 +68,31 @@ Dateien mit der Endung `.web.ts` gelten nur für die Browser-Vorschau.
 
 Grenzen: Solange die App entsperrt ist, liegt der Schlüssel im Arbeitsspeicher. Gegen ein manipuliertes
 Betriebssystem (Root, Jailbreak) schützt das nicht. Die Wartezeit richtet sich nach der Uhr des Geräts.
+
+## Haushaltsbuch
+
+- Eine Buchung ist Ausgabe, Einnahme, Erstattung oder Umbuchung. Umbuchungen zwischen eigenen Konten zählen nie
+  als Einnahme oder Ausgabe, Erstattungen mindern die Ausgaben ihrer Kategorie.
+- Der Kontostand ist der Anfangsstand plus alle Buchungen bis heute. Wer den Kontostand ändert, verschiebt den
+  Anfangsstand. Buchungen mit späterem Datum gelten als geplant.
+- Ohne sichere Zuordnung bleibt eine Buchung auf "Kategorie prüfen".
+
+### CSV-Import
+
+`read-statement.ts` erkennt Trennzeichen, Zeichensatz und Spalten am Namen, `plan-import.ts` entscheidet, was mit
+jeder Zeile passiert, und die Vorschau zeigt es vor dem Speichern:
+
+- Schon importierte Umsätze werden übersprungen, auch wenn sich Zeiträume überschneiden.
+- Passt eine vorhandene Buchung nach Betrag und Tag (zum Beispiel eine Quittung), wird sie ergänzt statt doppelt
+  angelegt. Das lässt sich je Zeile ändern.
+- Umbuchungen erkennt die App an der IBAN eines eigenen Kontos, Kreditkartenabrechnungen am Text. Die Gegenseite
+  aus der Datei des anderen Kontos wird verbunden.
+- Alle Spalten der Bank bleiben gespeichert, auch wenn die Buchung später geändert wird.
+
+Die Spaltennamen für Commerzbank, ING, DKB und Sparkasse sind noch nicht mit echten Exporten geprüft. Fehlt ein
+Name, gehört er in `columnNames`. Echte Kontoauszüge gehören nicht in dieses Repository.
+
+Der Export ist unverschlüsselt. Die App weist vor dem Speichern darauf hin.
 
 ## Quittungen
 

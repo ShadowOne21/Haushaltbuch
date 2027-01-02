@@ -7,6 +7,7 @@ let exists = false;
 /** Die Browser-Vorschau hält die Datenbank nur im Arbeitsspeicher, unverschlüsselt. */
 export async function openDatabase(_key: Uint8Array): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(':memory:', { useNewConnection: true });
+  await db.execAsync('PRAGMA foreign_keys = ON');
   await migrate(db);
   exists = true;
   return db;

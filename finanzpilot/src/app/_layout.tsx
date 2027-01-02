@@ -63,7 +63,11 @@ function Navigation() {
           name="quittung-scannen"
           options={{ headerShown: false, title: 'Quittung fotografieren' }}
         />
-        <Stack.Screen name="quittung" options={{ title: 'Quittung' }} />
+        <Stack.Screen name="buchung" options={{ title: 'Buchung' }} />
+        <Stack.Screen name="konto" options={{ title: 'Konto' }} />
+        <Stack.Screen name="konto-bearbeiten" options={{ title: 'Konto bearbeiten' }} />
+        <Stack.Screen name="csv-import" options={{ title: 'Umsätze importieren' }} />
+        <Stack.Screen name="kategorien" options={{ title: 'Kategorien' }} />
         <Stack.Screen name="einstellungen" options={{ title: 'Einstellungen' }} />
         <Stack.Screen name="passwort-aendern" options={{ title: 'Passwort ändern' }} />
         <Stack.Screen name="designsystem" options={{ title: 'Designsystem' }} />

@@ -7,7 +7,10 @@ function createTestDatabase() {
     execAsync: async (sql) => db.exec(sql),
     getFirstAsync: async (sql, ...params) => db.prepare(sql).get(...params) ?? null,
     getAllAsync: async (sql, ...params) => db.prepare(sql).all(...params),
-    runAsync: async (sql, ...params) => db.prepare(sql).run(...params),
+    runAsync: async (sql, ...params) => {
+      const { changes, lastInsertRowid } = db.prepare(sql).run(...params);
+      return { changes: Number(changes), lastInsertRowId: Number(lastInsertRowid) };
+    },
     closeAsync: async () => {},
     async withTransactionAsync(task) {
       db.exec('BEGIN');
