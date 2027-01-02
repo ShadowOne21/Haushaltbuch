@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { AppText } from '@/components/app-text';
+import { BrandMark } from '@/components/brand-mark';
 import { Button } from '@/components/button';
 import { FormScreen } from '@/components/form-screen';
 import { PasswordField } from '@/components/password-field';
@@ -51,6 +52,7 @@ export default function UnlockScreen() {
 
   return (
     <FormScreen fullScreen>
+      <BrandMark />
       <AppText variant="title">FinanzPilot ist gesperrt</AppText>
       <PasswordField
         label="Master-Passwort"
@@ -77,7 +79,7 @@ export default function UnlockScreen() {
       {forgotten ? (
         <ResetCard onCancel={() => setForgotten(false)} />
       ) : (
-        <Button label="Passwort vergessen?" variant="secondary" onPress={() => setForgotten(true)} />
+        <Button label="Passwort vergessen?" variant="ghost" onPress={() => setForgotten(true)} />
       )}
     </FormScreen>
   );

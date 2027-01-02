@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { AppText } from '@/components/app-text';
+import { BrandMark } from '@/components/brand-mark';
 import { Card } from '@/components/card';
 import { FormScreen } from '@/components/form-screen';
 import { NewPasswordForm } from '@/components/new-password-form';
@@ -24,6 +25,7 @@ export default function SetupScreen() {
 
   return (
     <FormScreen fullScreen>
+      <BrandMark />
       <AppText variant="title">Willkommen bei FinanzPilot</AppText>
       <AppText color="textMuted">
         Lege ein Master-Passwort fest. Damit werden deine Finanzdaten auf diesem Gerät verschlüsselt.

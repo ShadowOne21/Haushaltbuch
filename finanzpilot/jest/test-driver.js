@@ -6,6 +6,7 @@ function createTestDatabase() {
   return {
     execAsync: async (sql) => db.exec(sql),
     getFirstAsync: async (sql, ...params) => db.prepare(sql).get(...params) ?? null,
+    getAllAsync: async (sql, ...params) => db.prepare(sql).all(...params),
     runAsync: async (sql, ...params) => db.prepare(sql).run(...params),
     closeAsync: async () => {},
     async withTransactionAsync(task) {

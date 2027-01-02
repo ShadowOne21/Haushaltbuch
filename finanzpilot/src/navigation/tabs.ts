@@ -28,6 +28,6 @@ export const tabs: TabDefinition[] = [
     name: 'assistent',
     href: '/assistent',
     label: 'Assistent',
-    icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
+    icon: { ios: 'sparkles', android: 'auto_awesome' },
   },
 ];

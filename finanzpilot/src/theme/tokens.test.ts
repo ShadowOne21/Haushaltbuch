@@ -24,6 +24,11 @@ const pairs: [keyof ThemeColors, keyof ThemeColors][] = [
   ['onPrimary', 'primary'],
   ['income', 'surface'],
   ['expense', 'surface'],
+  ['text', 'primarySoft'],
+  ['onHero', 'hero'],
+  ['onHeroMuted', 'hero'],
+  ['onHero', 'heroAccent'],
+  ['onHeroMuted', 'heroAccent'],
 ];
 
 describe.each(['light', 'dark'] as const)('Farbschema %s', (scheme) => {

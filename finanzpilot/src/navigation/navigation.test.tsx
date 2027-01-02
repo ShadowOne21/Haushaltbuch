@@ -1,6 +1,8 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { deleteDatabase } from '@/database/driver';
+import { formatDate, today } from '@/domain/date';
 import { secureStorage } from '@/security/secure-storage';
 import { createVault } from '@/security/vault';
 
@@ -98,5 +100,40 @@ describe('Navigation', () => {
         screen.getAllByRole('header', { name: label, includeHiddenElements: true }).length,
       ).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('Assistent', () => {
+  it('beantwortet eine Frage und vergisst den Chat beim Sperren', async () => {
+    await open('/');
+    await setUp();
+    await fireEvent.press(screen.getByRole('button', { name: /Frag den Assistenten/ }));
+    await fireEvent.changeText(await screen.findByLabelText('Deine Frage'), '10 % von 2.500 €');
+    await fireEvent.press(screen.getByRole('button', { name: 'Senden' }));
+    expect(await screen.findByText(/250,00/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Zurück' }));
+    await openSettings();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Jetzt sperren' }));
+    await unlockWith(PASSWORD);
+    await fireEvent.press(await screen.findByRole('button', { name: /Frag den Assistenten/ }));
+    expect(await screen.findByLabelText('Deine Frage')).toBeTruthy();
+    expect(screen.queryByText(/250,00/)).toBeNull();
+  });
+});
+
+describe('Quittungen', () => {
+  it('speichert nach der Prüfung und zeigt die Ausgabe an', async () => {
+    await open('/');
+    await setUp();
+    await act(async () =>
+      router.push({ pathname: '/quittung', params: { scanned: '1', merchant: 'REWE', category: 'groceries' } }),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Speichern' }));
+    expect(screen.getByText('Trage den Betrag ein, zum Beispiel 42,80.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Betrag in Euro'), '42,80');
+    await fireEvent.changeText(screen.getByLabelText('Datum'), formatDate(today()));
+    await fireEvent.press(screen.getByRole('button', { name: 'Speichern' }));
+    expect(await screen.findByText('42,80\u00A0€')).toBeTruthy();
   });
 });
