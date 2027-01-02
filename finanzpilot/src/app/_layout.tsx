@@ -68,6 +68,7 @@ function Navigation() {
         <Stack.Screen name="konto-bearbeiten" options={{ title: 'Konto bearbeiten' }} />
         <Stack.Screen name="csv-import" options={{ title: 'Umsätze importieren' }} />
         <Stack.Screen name="kategorien" options={{ title: 'Kategorien' }} />
+        <Stack.Screen name="ki-modell" options={{ title: 'KI-Modell' }} />
         <Stack.Screen name="regeln" options={{ title: 'Regeln' }} />
         <Stack.Screen name="dauerzahlung" options={{ title: 'Wiederkehrende Zahlung' }} />
         <Stack.Screen name="einstellungen" options={{ title: 'Einstellungen' }} />

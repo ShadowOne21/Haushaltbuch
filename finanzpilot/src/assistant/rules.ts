@@ -1,19 +1,26 @@
 import { formatEuro, parseEuro, type Cents } from '@/domain/money';
 
-const NO_DATA =
-  'Das kann ich noch nicht beantworten, weil ich noch keinen Zugriff auf deine Quittungen und Konten habe. ' +
+const NO_MODEL =
+  'Diese Frage zu deinen Finanzen kann ich nach festen Regeln nicht genau beantworten. ' +
   'Ich möchte dir keine Zahlen nennen, die nicht stimmen.\n\n' +
-  'Rechnen kann ich schon, zum Beispiel: **Wann habe ich 3.000 €, wenn ich 150 € im Monat spare?**';
+  'Das kann ich dir sagen:\n\n' +
+  '• Wie viel habe ich im Dezember für Lebensmittel ausgegeben?\n' +
+  '• Wofür habe ich letzten Monat am meisten ausgegeben?\n' +
+  '• Wie hoch ist mein Kontostand?\n\n' +
+  'Für freie Fragen kannst du in den Einstellungen das KI-Modell laden.';
 
 const HELP =
   'Dabei kann ich dir schon helfen:\n\n' +
+  '• **Deine Ausgaben:** Wie viel habe ich diesen Monat für Lebensmittel ausgegeben?\n' +
   '• **Sparziel:** Wann habe ich 3.000 €, wenn ich 150 € im Monat spare?\n' +
   '• **Aufteilung:** Wie teile ich 2.400 € nach der 50-30-20-Regel auf?\n' +
   '• **Abo:** Was kosten 12,99 € im Monat pro Jahr?\n' +
   '• **Prozent:** Wie viel sind 10 % von 2.500 €?\n' +
   '• **Begriffe:** Was ist ein Notgroschen, ein Budget oder sind Fixkosten?';
 
-const FALLBACK = `Darauf habe ich noch keine gute Antwort.\n\n${HELP}`;
+const FALLBACK =
+  'Darauf habe ich noch keine gute Antwort. Fragen zu allen Themen beantworte ich, sobald du in den ' +
+  `Einstellungen das KI-Modell geladen hast.\n\n${HELP}`;
 
 /** Findet Beträge wie "3.000 €" oder "12,99 Euro". Unklare wie "12.50 €" zählen nicht. */
 export function findAmounts(text: string): Cents[] {
@@ -76,8 +83,8 @@ function savingsQuestion(question: string) {
   return rate > 0 ? { goal, rate } : null;
 }
 
-/** Beantwortet die letzte Frage nach festen Regeln. Gerechnet wird in ganzen Cent. */
-export function answer(questions: string[]): string {
+/** Rechnet die letzte Frage in ganzen Cent aus. null heißt: Es ist keine Rechenaufgabe. */
+export function calculate(questions: string[]): string | null {
   const question = questions[questions.length - 1] ?? '';
   const amounts = findAmounts(question);
   const has = (pattern: RegExp) => pattern.test(question);
@@ -101,6 +108,12 @@ export function answer(questions: string[]): string {
       return `${formatEuro(amount)} im Monat sind **${formatEuro(amount * 12)}** im Jahr.`;
     }
   }
+  return null;
+}
+
+/** Antwortet ohne KI-Modell mit festen Texten. */
+export function explain(question: string): string {
+  const has = (pattern: RegExp) => pattern.test(question);
 
   if (has(/50\D{1,3}30\D{1,3}20/)) {
     return (
@@ -116,7 +129,7 @@ export function answer(questions: string[]): string {
     );
   }
   if (has(/\b(ich|mein\w*|mir)\b/i) && has(/ausgegeben|ausgaben|einnahmen|kontostand|konten|konto\b|abos?\b|abonnements|übrig|budget|fixkosten|verdient|gespart|sparen/i)) {
-    return NO_DATA;
+    return NO_MODEL;
   }
   if (has(/fixkosten/i)) {
     return (

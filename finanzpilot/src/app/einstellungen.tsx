@@ -27,6 +27,12 @@ export default function SettingsScreen() {
         description="Bestimme, welche Buchung in welche Kategorie kommt"
         onPress={() => router.push('/regeln')}
       />
+      <ActionRow
+        icon={{ ios: 'sparkles', android: 'auto_awesome' }}
+        title="KI-Modell"
+        description="Für Fragen zu allen Themen, läuft auf deinem Gerät"
+        onPress={() => router.push('/ki-modell')}
+      />
       <ExportCard />
       <Card>
         <AppText variant="heading">Darstellung</AppText>

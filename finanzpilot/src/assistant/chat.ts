@@ -1,6 +1,6 @@
 import type { AssistantEngine, ChatTurn } from './engine';
 
-export type ChatMessage = ChatTurn & { id: number; failed?: boolean };
+export type ChatMessage = ChatTurn & { id: number; failed?: boolean; note?: string };
 export type ChatState = { messages: ChatMessage[]; answering: boolean };
 
 const EMPTY: ChatState = { messages: [], answering: false };
@@ -34,6 +34,7 @@ export function createChat(engine: AssistantEngine) {
     set({ messages: [...messages, reply], answering: true });
 
     let received = '';
+    let note: string | undefined;
     let failed = false;
     try {
       await engine.reply(
@@ -43,7 +44,10 @@ export function createChat(engine: AssistantEngine) {
           onText(chunk) {
             if (controller.signal.aborted) return;
             received += chunk;
-            set({ messages: [...messages, { ...reply, text: received }], answering: true });
+            set({ messages: [...messages, { ...reply, text: received, note }], answering: true });
+          },
+          onNote(next) {
+            note = next;
           },
         },
       );
@@ -52,7 +56,7 @@ export function createChat(engine: AssistantEngine) {
     }
     if (controller.signal.aborted) return;
     running = null;
-    set({ messages: [...messages, { ...reply, text: received, failed }], answering: false });
+    set({ messages: [...messages, { ...reply, text: received, note, failed }], answering: false });
   }
 
   return {

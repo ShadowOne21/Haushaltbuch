@@ -31,6 +31,11 @@ export function Message({ message, streaming }: MessageProps) {
           <ActivityIndicator accessibilityLabel="Antwort wird erstellt" color={colors.primary} style={styles.waiting} />
         )}
         {text !== '' && <AppText selectable>{withBold(text)}</AppText>}
+        {text !== '' && message.note && (
+          <AppText variant="caption" color="textMuted">
+            {message.note}
+          </AppText>
+        )}
         {message.failed && (
           <AppText color="expense">Die Antwort hat nicht geklappt. Versuche es erneut.</AppText>
         )}

@@ -49,7 +49,7 @@ export default function OverviewScreen() {
       <ActionRow
         icon={{ ios: 'sparkles', android: 'auto_awesome' }}
         title="Frag den Assistenten"
-        description="Sparziele berechnen, Budgets verstehen"
+        description="Zu deinem Geld und allen anderen Themen"
         onPress={() => router.push('/chat')}
       />
       {ledger && booked.length > 0 && (

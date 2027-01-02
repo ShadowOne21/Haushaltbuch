@@ -13,6 +13,10 @@
       "supportsTablet": true,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "de"
+      },
+      "entitlements": {
+        "com.apple.developer.kernel.increased-memory-limit": true,
+        "com.apple.developer.kernel.extended-virtual-addressing": true
       }
     },
     "android": {
@@ -67,7 +71,8 @@
           "barcodeScannerEnabled": false
         }
       ],
-      ["rn-mlkit-ocr", { "ocrModels": ["latin"], "ocrUseBundled": true }]
+      ["rn-mlkit-ocr", { "ocrModels": ["latin"], "ocrUseBundled": true }],
+      ["llama.rn", { "enableEntitlements": false, "enableOpenCLAndHexagon": false }]
     ],
     "experiments": {
       "typedRoutes": true,
