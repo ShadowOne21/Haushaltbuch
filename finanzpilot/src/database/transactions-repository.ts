@@ -99,6 +99,19 @@ export function createTransactionsRepository(
       await db.runAsync('DELETE FROM transactions WHERE id = ?', id);
     },
 
+    /** Ergänzt nur fehlende Kategorien und überschreibt keine Entscheidung. */
+    async fillCategories(items: { id: number; categoryId: string }[]): Promise<void> {
+      await db.withTransactionAsync(async () => {
+        for (const { id, categoryId } of items) {
+          await db.runAsync(
+            'UPDATE transactions SET category_id = ? WHERE id = ? AND category_id IS NULL',
+            categoryId,
+            id,
+          );
+        }
+      });
+    },
+
     async listImports(): Promise<ImportRecord[]> {
       const rows = await db.getAllAsync(
         'SELECT import_key AS key, transaction_id AS transactionId, account_id AS accountId FROM transaction_imports',

@@ -102,6 +102,7 @@ describe('Import planen', () => {
         { id: 'groceries', parentId: null, kind: 'expense', name: 'Lebensmittel', builtIn: true },
         { id: 'leisure', parentId: null, kind: 'expense', name: 'Freizeit', builtIn: true },
       ],
+      rules: [],
       transactions: [],
       imports: [],
       ...change,
@@ -127,6 +128,20 @@ describe('Import planen', () => {
       { description: 'Kino Eck', categoryId: 'leisure' },
       { description: 'Fremd', categoryId: null },
       { kind: 'refund', categoryId: null },
+    ]);
+  });
+
+  it('beachtet eigene Regeln und findet den Händler hinter PayPal', () => {
+    const { entries } = plan(
+      '30.12.2026;PayPal Europe;1234/PP. Ihr Einkauf bei Netflix.com;;-12,99\n30.12.2026;REWE;x;;-5,00\n30.12.2026;Meier;Kaltmiete Januar;;-700,00',
+      { rules: [{ id: 1, pattern: 'rewe', categoryId: 'leisure' }], categories: [
+        { id: 'leisure', parentId: null, kind: 'expense', name: 'Freizeit', builtIn: true },
+      ] },
+    );
+    expect(entries.map(({ transaction }) => transaction)).toMatchObject([
+      { description: 'Netflix', categoryId: 'subscriptions' },
+      { description: 'REWE', categoryId: 'leisure' },
+      { description: 'Meier', categoryId: 'housing' },
     ]);
   });
 
@@ -199,7 +214,7 @@ describe('Kontostand nach dem Import', () => {
     ...read('Datum;Betrag\n30.12.2026;-10,00\n29.12.2026;-5,00'),
   };
   const entries = resolveEntries(
-    planImport({ account: giro, statement, accounts, categories: [], transactions: [], imports: [] }).entries,
+    planImport({ account: giro, statement, accounts, categories: [], rules: [], transactions: [], imports: [] }).entries,
     new Map(),
   );
   const suggest = (change: Partial<Parameters<typeof suggestBalance>[0]>) =>

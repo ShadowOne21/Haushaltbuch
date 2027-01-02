@@ -2,6 +2,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { createAccountsRepository } from '@/database/accounts-repository';
 import { createCategoriesRepository } from '@/database/categories-repository';
+import { createCategoryRulesRepository } from '@/database/category-rules-repository';
+import { createRecurringRepository } from '@/database/recurring-repository';
 import {
   createSettingsRepository,
   type AutoLockSeconds,
@@ -140,6 +142,8 @@ export function createSession(vault: Vault, driver: DatabaseDriver, now = Date.n
     /** Nur solange entsperrt ist. */
     accounts: () => createAccountsRepository(requireOpen().db),
     categories: () => createCategoriesRepository(requireOpen().db),
+    categoryRules: () => createCategoryRulesRepository(requireOpen().db),
+    recurring: () => createRecurringRepository(requireOpen().db),
     transactions: () => createTransactionsRepository(requireOpen().db),
 
     changePassword: (current: string, next: string) => {

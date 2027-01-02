@@ -1,23 +1,26 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { CategoryPicker } from '@/bookkeeping/category-picker';
 import { useAction } from '@/bookkeeping/use-action';
-import { useLedger, type Ledger } from '@/bookkeeping/use-ledger';
+import { useAutomation, type Automation } from '@/bookkeeping/use-automation';
+import type { Ledger } from '@/bookkeeping/use-ledger';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ChipPicker } from '@/components/chip-picker';
 import { ConfirmButton } from '@/components/confirm-button';
 import { FormScreen } from '@/components/form-screen';
+import { SwitchRow } from '@/components/setting-row';
 import { TextField } from '@/components/text-field';
 import type { OriginalFields } from '@/database/transactions-repository';
 import { accountKinds } from '@/domain/accounts';
+import { createCategorizer, findAssignable, suggestionSources } from '@/domain/categorize';
+import { merchantKey } from '@/domain/text';
 import { formatDate, parseDate, today } from '@/domain/date';
 import { parseEuro, toAmountText } from '@/domain/money';
 import {
   categoryKindOf,
-  learnCategories,
   transactionKindKeys,
   transactionKinds,
   transactionSources,
@@ -42,7 +45,7 @@ type Params = {
 
 export default function TransactionScreen() {
   const { id } = useLocalSearchParams<Params>();
-  const { ledger, failed } = useLedger();
+  const { automation: ledger, failed } = useAutomation();
   const saved = id ? ledger?.transactions.find((item) => item.id === Number(id)) : undefined;
 
   if (failed || (ledger && id && !saved)) {
@@ -62,12 +65,16 @@ function defaultAccount({ accounts, transactions }: Ledger): number | null {
   return last?.accountId ?? active[0]?.id ?? null;
 }
 
-function TransactionForm({ ledger, saved }: { ledger: Ledger; saved?: Transaction }) {
+function TransactionForm({ ledger, saved }: { ledger: Automation; saved?: Transaction }) {
   const params = useLocalSearchParams<Params>();
   const { session } = useSession();
   const router = useRouter();
   const { busy, error, run } = useAction();
-  const { accounts, categories, transactions } = ledger;
+  const { accounts, categories, rules, transactions } = ledger;
+  const categorize = useMemo(
+    () => createCategorizer({ categories, rules, transactions }),
+    [categories, rules, transactions],
+  );
   const scanned = params.scanned === '1';
   const paramCents = Number(params.cents);
 
@@ -92,6 +99,7 @@ function TransactionForm({ ledger, saved }: { ledger: Ledger; saved?: Transactio
   /** undefined heißt: noch nicht gewählt, dann gilt der Vorschlag. */
   const [chosenCategory, setChosenCategory] = useState<string | null | undefined>(saved?.categoryId);
   const [note, setNote] = useState(saved?.note ?? '');
+  const [remember, setRemember] = useState(false);
   const [submitted, setSubmitted] = useState(scanned);
 
   const name = description.trim();
@@ -101,9 +109,17 @@ function TransactionForm({ ledger, saved }: { ledger: Ledger; saved?: Transactio
   const categoryKind = categoryKindOf(kind);
   const fits = (id: string | null | undefined) =>
     categories.find((item) => item.id === id)?.kind === categoryKind ? (id ?? null) : null;
-  const suggested =
-    (categoryKind && learnCategories(transactions, categories)(categoryKind, name)) ?? fits(params.category);
-  const categoryId = chosenCategory === undefined ? suggested : fits(chosenCategory);
+  const suggestion = categoryKind && name ? categorize(categoryKind, name) : null;
+  const categoryId =
+    chosenCategory === undefined ? (suggestion?.categoryId ?? fits(params.category)) : fits(chosenCategory);
+  const pattern = merchantKey(name);
+  // Nur wer selbst etwas anderes wählt, bekommt die Regel angeboten.
+  const canRemember =
+    pattern !== '' &&
+    categoryId !== null &&
+    categoryId !== saved?.categoryId &&
+    !(suggestion?.source === 'rule' && suggestion.categoryId === categoryId) &&
+    chosenCategory !== undefined;
   const isTransfer = kind === 'transfer';
   const accountsValid = !isTransfer || (accountId !== null && toAccountId !== null && accountId !== toAccountId);
 
@@ -129,6 +145,17 @@ function TransactionForm({ ledger, saved }: { ledger: Ledger; saved?: Transactio
     void run(async () => {
       if (saved) await session.transactions().update({ ...transaction, id: saved.id });
       else await session.transactions().add(transaction);
+      if (remember && canRemember) {
+        await session.categoryRules().save({ pattern, categoryId });
+        const withRule = [...rules, { id: Number.MAX_SAFE_INTEGER, pattern, categoryId }];
+        const decide = createCategorizer({ categories, rules: withRule, transactions: [] });
+        await session.transactions().fillCategories(
+          findAssignable(transactions, (...input) => {
+            const found = decide(...input);
+            return found?.source === 'rule' ? found : null;
+          }),
+        );
+      }
       router.back();
     }, 'Die Buchung wurde nicht gespeichert. Versuche es erneut.');
   }
@@ -206,6 +233,18 @@ function TransactionForm({ ledger, saved }: { ledger: Ledger; saved?: Transactio
               kind={categoryKind}
               selected={categoryId}
               onSelect={setChosenCategory}
+            />
+          )}
+          {chosenCategory === undefined && suggestion && (
+            <AppText variant="caption" color="textMuted">
+              {suggestionSources[suggestion.source]}
+            </AppText>
+          )}
+          {canRemember && (
+            <SwitchRow
+              label={`Regel merken: „${pattern}“ immer so einordnen`}
+              value={remember}
+              onChange={setRemember}
             />
           )}
         </>

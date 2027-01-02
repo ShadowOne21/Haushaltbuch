@@ -1,10 +1,13 @@
 import type { NewAccount } from '@/domain/accounts';
+import type { NewRecurringRule } from '@/domain/recurring';
 import type { NewTransaction } from '@/domain/transactions';
 
 import { createTestDatabase } from '../../jest/test-driver';
 import { createAccountsRepository } from './accounts-repository';
 import { createCategoriesRepository } from './categories-repository';
+import { createCategoryRulesRepository } from './category-rules-repository';
 import { migrate, migrations } from './migrations';
+import { createRecurringRepository } from './recurring-repository';
 import { createTransactionsRepository } from './transactions-repository';
 
 const giro: NewAccount = {
@@ -28,12 +31,26 @@ const rewe: NewTransaction = {
   source: 'manual',
 };
 
+const netflix: NewRecurringRule = {
+  name: 'Netflix',
+  kind: 'expense',
+  cents: 1299,
+  interval: 'monthly',
+  startDate: '2026-12-05',
+  endDate: null,
+  pattern: 'netflix',
+  accountId: null,
+  categoryId: 'subscriptions',
+};
+
 async function setUp() {
   const db = createTestDatabase();
   await migrate(db);
   return {
     accounts: createAccountsRepository(db),
     categories: createCategoriesRepository(db),
+    categoryRules: createCategoryRulesRepository(db),
+    recurring: createRecurringRepository(db),
     transactions: createTransactionsRepository(db),
   };
 }
@@ -83,7 +100,7 @@ it('löscht nur Konten ohne Buchungen, archivieren geht immer', async () => {
 });
 
 it('verschiebt Buchungen beim Löschen eigener Kategorien', async () => {
-  const { categories, transactions } = await setUp();
+  const { categories, categoryRules, recurring, transactions } = await setUp();
   const find = async (name: string) => (await categories.list()).find((item) => item.name === name)!;
   await categories.add({ name: 'Benzin', kind: 'income', parentId: 'mobility' });
   await categories.add({ name: 'Haustier', kind: 'expense', parentId: null });
@@ -96,8 +113,13 @@ it('verschiebt Buchungen beim Löschen eigener Kategorien', async () => {
 
   const first = await transactions.add({ ...rewe, categoryId: fuel.id });
   const second = await transactions.add({ ...rewe, categoryId: food.id });
+  await categoryRules.save({ pattern: 'aral', categoryId: fuel.id });
+  await categoryRules.save({ pattern: 'fressnapf', categoryId: food.id });
+  await recurring.add({ ...netflix, categoryId: food.id });
   await categories.remove(fuel);
   await categories.remove(pet);
+  expect(await categoryRules.list()).toMatchObject([{ pattern: 'aral', categoryId: 'mobility' }]);
+  expect(await recurring.list()).toMatchObject([{ categoryId: null }]);
   expect((await transactions.get(first))?.categoryId).toBe('mobility');
   expect((await transactions.get(second))?.categoryId).toBeNull();
   expect((await categories.list()).every(({ builtIn }) => builtIn)).toBe(true);
@@ -123,4 +145,40 @@ it('importiert ganz oder gar nicht und behält die Angaben der Bank', async () =
   expect((await accounts.list())[0]).toMatchObject({ openingCents: 105, balanceDate: '2026-12-31' });
   await transactions.remove(saved.id);
   expect(await transactions.listImports()).toEqual([]);
+});
+
+it('ersetzt Regeln je Text, aber getrennt nach Ausgaben und Einnahmen', async () => {
+  const { categoryRules } = await setUp();
+  await categoryRules.save({ pattern: 'muster', categoryId: 'shopping' });
+  await categoryRules.save({ pattern: 'muster', categoryId: 'salary' });
+  await categoryRules.save({ pattern: 'muster', categoryId: 'leisure' });
+  const rules = await categoryRules.list();
+  expect(rules.map(({ categoryId }) => categoryId)).toEqual(['salary', 'leisure']);
+  await categoryRules.remove(rules[0].id);
+  expect(await categoryRules.list()).toEqual([rules[1]]);
+});
+
+it('füllt nur fehlende Kategorien', async () => {
+  const { transactions } = await setUp();
+  const open = await transactions.add({ ...rewe, categoryId: null });
+  const decided = await transactions.add(rewe);
+  await transactions.fillCategories([open, decided].map((id) => ({ id, categoryId: 'shopping' })));
+  expect((await transactions.get(open))?.categoryId).toBe('shopping');
+  expect((await transactions.get(decided))?.categoryId).toBe('groceries');
+});
+
+it('speichert wiederkehrende Zahlungen, Ausfälle und abgelehnte Vorschläge', async () => {
+  const { recurring } = await setUp();
+  await recurring.add(netflix);
+  const [rule] = await recurring.list();
+  await recurring.update({ ...rule, cents: 1599 });
+  await recurring.setSkipped(rule.id, '2027-01-05', true);
+  await recurring.setSkipped(rule.id, '2027-01-05', true);
+  expect(await recurring.list()).toEqual([{ ...netflix, id: rule.id, cents: 1599, skipped: ['2027-01-05'] }]);
+  await recurring.setSkipped(rule.id, '2027-01-05', false);
+  expect((await recurring.list())[0].skipped).toEqual([]);
+  await recurring.ignore({ kind: 'expense', pattern: 'rewe' });
+  expect(await recurring.listIgnored()).toEqual([{ kind: 'expense', pattern: 'rewe' }]);
+  await recurring.remove(rule.id);
+  expect(await recurring.list()).toEqual([]);
 });

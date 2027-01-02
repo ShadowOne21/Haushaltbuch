@@ -21,6 +21,12 @@ export default function SettingsScreen() {
         description="Eigene Kategorien und Unterkategorien"
         onPress={() => router.push('/kategorien')}
       />
+      <ActionRow
+        icon={{ ios: 'wand.and.stars', android: 'auto_fix_high' }}
+        title="Regeln"
+        description="Bestimme, welche Buchung in welche Kategorie kommt"
+        onPress={() => router.push('/regeln')}
+      />
       <ExportCard />
       <Card>
         <AppText variant="heading">Darstellung</AppText>
