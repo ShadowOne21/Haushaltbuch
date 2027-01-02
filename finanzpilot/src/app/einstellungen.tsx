@@ -1,0 +1,39 @@
+import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { SecuritySettings } from '@/components/security-settings';
+import { spacing } from '@/theme/tokens';
+
+export default function SettingsScreen() {
+  const router = useRouter();
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <SecuritySettings />
+      <Card>
+        <AppText variant="heading">Darstellung</AppText>
+        <AppText color="textMuted">
+          FinanzPilot übernimmt den hellen oder dunklen Modus deines Geräts.
+        </AppText>
+      </Card>
+      <Card>
+        <AppText variant="heading">Über die App</AppText>
+        <AppText color="textMuted">Version {Constants.expoConfig?.version}</AppText>
+      </Card>
+      {__DEV__ && (
+        <Button
+          label="Designsystem ansehen"
+          variant="secondary"
+          onPress={() => router.push('/designsystem')}
+        />
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: spacing.lg, gap: spacing.lg },
+});
