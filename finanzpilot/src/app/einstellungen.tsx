@@ -27,6 +27,24 @@ export default function SettingsScreen() {
         description="Bestimme, welche Buchung in welche Kategorie kommt"
         onPress={() => router.push('/regeln')}
       />
+      <ActionRow
+        icon={{ ios: 'bell', android: 'notifications' }}
+        title="Mitteilungen"
+        description="Ohne Beträge und Namen auf dem Sperrbildschirm"
+        onPress={() => router.push('/benachrichtigungen')}
+      />
+      <ActionRow
+        icon={{ ios: 'building.columns', android: 'account_balance' }}
+        title="Bankverbindung"
+        description="Umsätze automatisch abrufen"
+        onPress={() => router.push('/bank')}
+      />
+      <ActionRow
+        icon={{ ios: 'externaldrive', android: 'backup' }}
+        title="Backup"
+        description="Verschlüsselt sichern und wiederherstellen"
+        onPress={() => router.push('/backup')}
+      />
       <ExportCard />
       <Card>
         <AppText variant="heading">Darstellung</AppText>

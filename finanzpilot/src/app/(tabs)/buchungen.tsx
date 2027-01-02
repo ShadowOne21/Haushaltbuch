@@ -1,22 +1,20 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { TransactionList } from '@/bookkeeping/transaction-list';
 import { useLedger } from '@/bookkeeping/use-ledger';
-import { Amount } from '@/components/amount';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { EmptyState } from '@/components/empty-state';
-import { IconButton } from '@/components/icon-button';
+import { PeriodPicker } from '@/components/period-picker';
 import { SwitchRow } from '@/components/setting-row';
+import { SummaryRow } from '@/components/summary-row';
 import { TabScreen } from '@/components/tab-screen';
 import { TextField } from '@/components/text-field';
 import { categoryLabel } from '@/domain/categories';
 import { formatMonth, monthOf, shiftMonth, today } from '@/domain/date';
 import { expensesByCategory, inMonth, totalsOf, type Transaction } from '@/domain/transactions';
-import { spacing } from '@/theme/tokens';
 
 export default function TransactionsScreen() {
   const router = useRouter();
@@ -70,21 +68,7 @@ export default function TransactionsScreen() {
           )}
           {!filtering && (
             <Card>
-              <View style={styles.month}>
-                <IconButton
-                  icon={{ ios: 'chevron.left', android: 'chevron_left' }}
-                  label="Vorheriger Monat"
-                  onPress={() => setMonth(shiftMonth(month, -1))}
-                />
-                <AppText variant="heading" style={styles.monthName}>
-                  {formatMonth(month)}
-                </AppText>
-                <IconButton
-                  icon={{ ios: 'chevron.right', android: 'chevron_right' }}
-                  label="Nächster Monat"
-                  onPress={() => setMonth(shiftMonth(month, 1))}
-                />
-              </View>
+              <PeriodPicker label={formatMonth(month)} unit="Monat" onShift={(by) => setMonth(shiftMonth(month, by))} />
               <SummaryRow label="Einnahmen" cents={income} />
               <SummaryRow label="Ausgaben" cents={expenses} />
               <SummaryRow label="Übrig" cents={income - expenses} signed />
@@ -114,19 +98,3 @@ export default function TransactionsScreen() {
     </TabScreen>
   );
 }
-
-function SummaryRow({ label, cents, signed }: { label: string; cents: number; signed?: boolean }) {
-  return (
-    <View style={styles.row}>
-      <AppText style={styles.label}>{label}</AppText>
-      <Amount cents={cents} signed={signed} />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.md },
-  label: { flex: 1 },
-  month: { flexDirection: 'row', alignItems: 'center' },
-  monthName: { flex: 1, textAlign: 'center' },
-});

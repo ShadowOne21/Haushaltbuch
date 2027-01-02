@@ -173,7 +173,8 @@ describe('Haushaltsbuch', () => {
 
     expect(await screen.findByText(/Giro nach Tagesgeld/)).toBeTruthy();
     expect(screen.getByText('1.500,00\u00A0€')).toBeTruthy();
-    expect(screen.getAllByText('0,00\u00A0€')).toHaveLength(2);
+    // Einnahmen und Ausgaben der Karte oben, erwartete Ausgaben und Rest des Monats darunter.
+    expect(screen.getAllByText('0,00\u00A0€')).toHaveLength(4);
   });
 
   it('importiert eine Bankdatei nach der Vorschau und überspringt sie beim zweiten Mal', async () => {
@@ -189,7 +190,7 @@ describe('Haushaltsbuch', () => {
     expect(screen.getByLabelText('Kontostand laut Bank nach diesem Import')).toHaveProp('value', '1000,00');
     await type('Kontostand laut Bank nach diesem Import', '900,00');
     await press('Importieren');
-    expect(await screen.findByText('900,00\u00A0€')).toBeTruthy();
+    expect((await screen.findAllByText('900,00\u00A0€')).length).toBeGreaterThan(0);
 
     await act(async () => router.push({ pathname: '/csv-import', params: { accountId: '1' } }));
     await press('Datei auswählen');
@@ -252,5 +253,58 @@ describe('Haushaltsbuch', () => {
     await press('Neuen Betrag übernehmen');
     await waitFor(() => expect(screen.queryByText('Betrag geändert')).toBeNull());
     expect(screen.getByText(/Gebucht: 15,99/)).toBeTruthy();
+  });
+
+  it('warnt bei einem knappen Budget in Übersicht und Neuigkeiten, aber nur einmal', async () => {
+    await open('/');
+    await setUp();
+    await act(async () => router.push('/budget'));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Lebensmittel' }));
+    await type('Höchstens in Euro', '100');
+    await press('Speichern');
+    await waitFor(() => expect(screen.queryByLabelText('Höchstens in Euro')).toBeNull());
+    await act(async () =>
+      router.push({ pathname: '/buchung', params: { merchant: 'REWE', category: 'groceries', cents: '12000' } }),
+    );
+    await press('Speichern');
+    expect(await screen.findByText(/20,00 € über dem Budget/)).toBeTruthy();
+    await press(/Eine Neuigkeit/);
+    expect(await screen.findByText(/Budget überschritten: Lebensmittel/)).toBeTruthy();
+    await act(async () => router.back());
+    await waitFor(() => expect(screen.queryByText(/Neuigkeit/)).toBeNull());
+  });
+
+  it('führt vom Sparvorschlag über Prüfung und Bestätigung zur Umbuchung', async () => {
+    await open('/');
+    await setUp();
+    await addAccount('Giro', '1.000,00');
+    await addAccount('Tagesgeld', '0', 'Tagesgeld');
+    await act(async () => router.push('/sparregel'));
+    await type('Betrag in Euro', '150');
+    await press('Speichern');
+    await act(async () => router.push('/sparautomatik'));
+    const toggle = await screen.findByLabelText('Eingeschaltet');
+    expect(toggle).toHaveProp('value', false);
+    await fireEvent(toggle, 'valueChange', true);
+    await press(/150,00.*zur Seite legen/);
+    await type('Betrag in Euro', '600');
+    expect(screen.getByRole('button', { name: 'Bestätigen' })).toBeDisabled();
+    await type('Betrag in Euro', '200');
+    await press('Bestätigen');
+    expect(await screen.findByText('200,00 €')).toBeTruthy();
+    await press('Ich habe überwiesen');
+    expect(await screen.findByText('Umbuchung eingetragen')).toBeTruthy();
+  });
+
+  it('zeigt die Jahresübersicht und wechselt in den Monat', async () => {
+    await open('/');
+    await setUp();
+    await act(async () => router.push({ pathname: '/buchung', params: { merchant: 'REWE', cents: '4280' } }));
+    await press('Speichern');
+    await waitFor(() => expect(screen.queryByLabelText('Betrag in Euro')).toBeNull());
+    await act(async () => router.push('/auswertung'));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Jahr' }));
+    await press(/Ausgaben 42,80/);
+    expect(screen.getByRole('radio', { name: 'Monat' })).toBeChecked();
   });
 });

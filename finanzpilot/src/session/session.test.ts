@@ -144,3 +144,41 @@ describe('Biometrie und Löschen', () => {
     expect(await storage.biometric.get()).toBeNull();
   });
 });
+
+describe('Schlüsselwechsel', () => {
+  it('ersetzt den Schlüssel und behält Passwort, Daten und Biometrie', async () => {
+    const { session, open, storage } = await unlocked();
+    await session.setBiometrics(true);
+    await session.goals().add({ name: 'Urlaub', targetCents: 1, savedCents: 0, accountId: null, targetDate: null });
+    const before = await storage.biometric.get();
+    expect(await session.rotateKey('falsches passwort')).toBe('wrong-password');
+    expect(await storage.biometric.get()).toBe(before);
+
+    expect(await session.rotateKey(PASSWORD)).toBe('unlocked');
+    expect(await storage.biometric.get()).not.toBe(before);
+    expect(await storage.get('vault-next')).toBeNull();
+    const restarted = open();
+    await restarted.start();
+    expect(await restarted.unlock(PASSWORD)).toBeNull();
+    expect(await restarted.goals().list()).toHaveLength(1);
+    await restarted.lock();
+    expect(await restarted.unlockWithBiometrics()).toBe(true);
+  });
+
+  it.each(['vor', 'nach'])('verliert nichts bei einem Absturz %s dem Umschlüsseln', async (moment) => {
+    const { session, open, driver, storage } = await unlocked();
+    const { changeKey } = driver;
+    driver.changeKey = async (db, key) => {
+      if (moment === 'nach') await changeKey(db, key);
+      throw new Error('Absturz');
+    };
+    await expect(session.rotateKey(PASSWORD)).rejects.toThrow('Absturz');
+    for (let round = 0; round < 2; round++) {
+      const restarted = open();
+      await restarted.start();
+      expect(await restarted.unlock('falsches passwort')).toEqual({ status: 'wrong-password' });
+      expect(await restarted.unlock(PASSWORD)).toBeNull();
+      expect(await storage.get('vault-next')).toBeNull();
+    }
+  });
+});

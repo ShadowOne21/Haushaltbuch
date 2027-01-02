@@ -50,7 +50,8 @@ function TransactionRow({
   const accountName = (wanted: number | null) => accounts.find((item) => item.id === wanted)?.name;
   const details = [
     formatDate(date),
-    date > today() && 'geplant',
+    transaction.pending && 'vorgemerkt',
+    !transaction.pending && date > today() && 'geplant',
     isTransfer
       ? `${accountName(transaction.accountId)} nach ${accountName(transaction.toAccountId)}`
       : categoryLabel(categories, categoryId),

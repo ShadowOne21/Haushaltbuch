@@ -3,8 +3,8 @@
 Haushaltsbuch-App für Android und iOS, gebaut mit React Native, Expo SDK 58 und TypeScript.
 Sie ersetzt später die Android-WebView-App im Hauptverzeichnis, die bis dahin unverändert bleibt.
 
-**Stand:** Phase 4 (Automatisierung). Die App ordnet Kategorien über eigene Regeln, frühere Buchungen und bekannte
-Händler zu und erkennt wiederkehrende Zahlungen. Budgets, Sparziele und Auswertungen folgen in Phase 5.
+**Stand:** Alle neun Phasen des Konzepts sind umgesetzt, soweit das ohne Bankzugang und Store-Konten geht. Was vor der
+Veröffentlichung fehlt, steht in [docs/veroeffentlichung.md](docs/veroeffentlichung.md).
 
 ## Starten
 
@@ -46,6 +46,9 @@ npm test
 | `src/domain` | Fachlogik ohne Oberfläche |
 | `src/assistant` | Chat mit dem Assistenten; `engine.ts` ist die Stelle, an der ein KI-Modell andockt |
 | `src/bookkeeping` | Gemeinsame Bausteine der Bildschirme für Konten und Buchungen |
+| `src/bank` | Umsätze über Enable Banking abrufen und übernehmen |
+| `src/backup` | Verschlüsseltes Backup |
+| `src/notifications` | Mitteilungen des Betriebssystems |
 | `src/csv` | Bankdateien lesen, Import planen, Buchungen exportieren |
 | `src/receipts` | Quittungen fotografieren, auslesen und einsortieren |
 | `src/security` | Schlüsselverwaltung und Verschlüsselung |
@@ -64,6 +67,9 @@ Dateien mit der Endung `.web.ts` gelten nur für die Browser-Vorschau.
 - Biometrie ist freiwillig. Sie gibt eine zweite Kopie des Schlüssels frei, die ungültig wird, sobald sich die
   registrierten Finger oder Gesichter ändern.
 - Nach fünf falschen Passwörtern wächst die Wartezeit von 30 Sekunden bis auf eine Stunde.
+- "Schlüssel erneuern" verschlüsselt die Datenbank mit einem neuen Schlüssel. Bis das sicher abgeschlossen ist, liegt
+  auch der alte noch verpackt vor, damit ein Absturz keine Daten kostet.
+- Backups sind mit AES-256-GCM und einem eigenen Passwort verschlüsselt. Der Bankzugang ist nie enthalten.
 - Fehlt SQLCipher in einem Build, öffnet die App keine Datenbank, statt unverschlüsselt zu speichern.
 
 Grenzen: Solange die App entsperrt ist, liegt der Schlüssel im Arbeitsspeicher. Gegen ein manipuliertes
@@ -88,6 +94,36 @@ Filialnummern und Rechtsformen verglichen (`text.ts`).
 `recurring.ts` sucht gleichmäßige Abstände bei ähnlichem Betrag und macht daraus Vorschläge, die man bestätigt oder
 ablehnt. Gespeichert werden nur die Zahlung selbst und ausgefallene Termine. Welche Buchung zu welchem Termin gehört,
 rechnet die App jedes Mal neu aus, damit gelöschte oder geänderte Buchungen nie falsch verknüpft bleiben.
+
+### Auswertung, Budgets und Sparziele
+
+Alle Summen entstehen in `analytics.ts`, `budgets.ts`, `goals.ts` und `forecast.ts` aus den Buchungen, gespeichert
+werden nur die Vorgaben. Die Prognose besteht aus Gebuchtem, offenen festen Zahlungen und den durchschnittlichen
+Alltagsausgaben der letzten bis zu drei vollständigen Monate. Die App zeigt sie immer als Schätzung.
+
+### Neuigkeiten und Mitteilungen
+
+`activity.ts` findet Ereignisse und gibt jedem einen eindeutigen Schlüssel, damit nichts doppelt gemeldet wird.
+Einzelheiten stehen nur in der App. Mitteilungen des Betriebssystems haben immer denselben neutralen Text. Im
+Hintergrund läuft nichts, weil die Datenbank dann gesperrt ist: Erinnerungen plant die App beim Öffnen voraus.
+
+### Sparautomatik
+
+Eingeschaltete Regeln erzeugen Entwürfe, je Anlass genau einen. Vor der Bestätigung prüft `checkTransfer` Konten,
+Betrag, Stand, Mindestbestand und doppelte Überweisungen. Überweisen muss der Mensch selbst in seiner Banking-App.
+Zahlungen auslösen darf nur ein zugelassener Zahlungsdienst.
+
+### Bankabruf
+
+Der Abruf läuft über Enable Banking, das nur lesenden Zugriff bekommt. Jeder Nutzer legt dort eine eigene Anwendung an
+und hinterlegt ID und Schlüssel in der App. So steckt kein gemeinsames Geheimnis im Programm.
+
+- Die Bank leitet nach der Freigabe auf `https://localhost/finanzpilot`. Dort antwortet nichts, man kopiert die Adresse
+  zurück in die App. Ein eigener Server ist dadurch nicht nötig.
+- Umsätze gehen durch dieselbe Prüfung wie der CSV-Import. Bekanntes wird ergänzt statt verdoppelt.
+- Vorgemerkte Umsätze sind gekennzeichnet und werden ersetzt, sobald die Bank sie bucht oder streicht.
+
+Der Abruf ist nur mit nachgestellten Antworten getestet, noch nicht mit einer echten Bank.
 
 ### CSV-Import
 

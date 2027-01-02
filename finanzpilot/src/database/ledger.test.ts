@@ -8,6 +8,7 @@ import { createCategoriesRepository } from './categories-repository';
 import { createCategoryRulesRepository } from './category-rules-repository';
 import { migrate, migrations } from './migrations';
 import { createRecurringRepository } from './recurring-repository';
+import { createSavingsRepository } from './savings-repository';
 import { createTransactionsRepository } from './transactions-repository';
 
 const giro: NewAccount = {
@@ -29,6 +30,7 @@ const rewe: NewTransaction = {
   categoryId: 'groceries',
   note: null,
   source: 'manual',
+  pending: false,
 };
 
 const netflix: NewRecurringRule = {
@@ -181,4 +183,53 @@ it('speichert wiederkehrende Zahlungen, Ausfälle und abgelehnte Vorschläge', a
   expect(await recurring.listIgnored()).toEqual([{ kind: 'expense', pattern: 'rewe' }]);
   await recurring.remove(rule.id);
   expect(await recurring.list()).toEqual([]);
+});
+
+it('behält beim Umzug der Buchungen die Angaben der Bank und die Verweise', async () => {
+  const db = createTestDatabase();
+  await db.execAsync('PRAGMA foreign_keys = ON');
+  await migrate(db, migrations.slice(0, 6));
+  await db.execAsync(`
+    INSERT INTO accounts (name, kind, balance_date) VALUES ('Giro', 'checking', '2026-12-01');
+    INSERT INTO transactions (id, kind, account_id, amount_cents, date, description, source)
+      VALUES (7, 'expense', 1, 500, '2026-12-01', 'REWE', 'csv');
+    INSERT INTO transaction_imports VALUES ('k', 7, 1, '[["Betrag","-5,00"]]');`);
+  await migrate(db);
+  const transactions = createTransactionsRepository(db);
+  expect(await transactions.list()).toEqual([expect.objectContaining({ id: 7, source: 'csv', pending: false })]);
+  expect(await transactions.originalsOf(7)).toEqual([[['Betrag', '-5,00']]]);
+  expect(await transactions.add({ ...rewe, source: 'bank' })).toBe(8);
+  await transactions.remove(7);
+  expect(await transactions.listImports()).toEqual([]);
+  expect(await db.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
+});
+
+it('trägt eine bestätigte Überweisung genau einmal ein', async () => {
+  const db = createTestDatabase();
+  await migrate(db);
+  const savings = createSavingsRepository(db);
+  const accounts = createAccountsRepository(db);
+  const source = await accounts.add(giro);
+  const target = await accounts.add({ ...giro, name: 'Tagesgeld' });
+  await savings.addRule({
+    kind: 'fixed', sourceAccountId: source, targetAccountId: target, cents: 100, percent: null,
+    interval: 'monthly', startDate: '2026-12-01', reserveCents: 0, active: true,
+  });
+  const draft = {
+    ruleId: 1, occasion: '2026-12-01', sourceAccountId: source, targetAccountId: target,
+    cents: 100, reserveCents: 0, createdOn: '2026-12-01',
+  };
+  await savings.addIntents([draft, draft]);
+  await savings.addIntents([draft]);
+  expect(await savings.listIntents()).toHaveLength(1);
+  // Ohne Bestätigung geht nichts, und danach ist der Betrag fest.
+  await expect(savings.complete(1, '2026-12-02', 'Sparen')).rejects.toThrow();
+  await savings.confirm(1);
+  await expect(savings.setAmount(1, 999_999)).rejects.toThrow();
+  await savings.complete(1, '2026-12-02', 'Sparen');
+  await expect(savings.complete(1, '2026-12-02', 'Sparen')).rejects.toThrow();
+  await expect(savings.cancel(1)).rejects.toThrow();
+  const booked = await createTransactionsRepository(db).list();
+  expect(booked).toEqual([expect.objectContaining({ kind: 'transfer', cents: 100, toAccountId: target })]);
+  expect(await savings.listIntents()).toEqual([expect.objectContaining({ status: 'done', transactionId: booked[0].id })]);
 });

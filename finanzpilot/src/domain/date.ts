@@ -48,6 +48,14 @@ export function addMonths(date: IsoDate, months: number): IsoDate {
   return `${month}-${String(Math.min(Number(date.slice(8)), lastDay)).padStart(2, '0')}`;
 }
 
+export function endOfMonth(month: string): IsoDate {
+  return addDays(`${shiftMonth(month, 1)}-01`, -1);
+}
+
+export function shortMonthName(month: string): string {
+  return monthNames[Number(month.slice(5)) - 1].slice(0, 3);
+}
+
 export function daysBetween(a: IsoDate, b: IsoDate): number {
   return Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
 }

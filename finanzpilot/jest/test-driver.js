@@ -37,6 +37,7 @@ function createTestDriver() {
       await migrate(stored.db);
       return stored.db;
     },
+    changeKey: async (_db, key) => void (stored.hex = Buffer.from(key).toString('hex')),
     databaseExists: () => stored !== null,
     deleteDatabase: async () => void (stored = null),
   };

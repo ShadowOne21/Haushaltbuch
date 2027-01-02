@@ -141,6 +141,7 @@ function TransactionForm({ ledger, saved }: { ledger: Automation; saved?: Transa
       categoryId,
       note: note.trim() || null,
       source: saved?.source ?? (scanned ? 'receipt' : 'manual'),
+      pending: saved?.pending,
     };
     void run(async () => {
       if (saved) await session.transactions().update({ ...transaction, id: saved.id });

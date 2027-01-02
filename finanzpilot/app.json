@@ -2,7 +2,7 @@
   "expo": {
     "name": "FinanzPilot",
     "slug": "finanzpilot",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "finanzpilot",
@@ -27,7 +27,8 @@
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.READ_MEDIA_IMAGES"
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -67,7 +68,23 @@
           "barcodeScannerEnabled": false
         }
       ],
-      ["rn-mlkit-ocr", { "ocrModels": ["latin"], "ocrUseBundled": true }]
+      [
+        "rn-mlkit-ocr",
+        {
+          "ocrModels": [
+            "latin"
+          ],
+          "ocrUseBundled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#173D31",
+          "enableRemoteNotifications": false
+        }
+      ],
+      "./plugins/with-release-signing.js"
     ],
     "experiments": {
       "typedRoutes": true,

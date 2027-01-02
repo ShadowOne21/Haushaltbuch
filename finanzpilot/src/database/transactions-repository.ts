@@ -23,6 +23,7 @@ const transactionSchema = z.object({
   categoryId: z.string().nullable(),
   note: z.string().nullable(),
   source: z.enum(Object.keys(transactionSources) as TransactionSource[]),
+  pending: z.number().transform(Boolean),
 });
 
 /** Alle Spalten der Bankdatei, wie sie dort standen. */
@@ -43,8 +44,11 @@ export type ImportEntry = {
 /** Verschiebt den Anfangsstand, damit der eingetragene Kontostand stimmt. */
 export type OpeningChange = { accountId: number; cents: Cents };
 
+/** Vorgemerkte Umsätze, die neu sind oder die die Bank nicht mehr meldet. */
+export type PendingChanges = { add: NewTransaction[]; remove: number[] };
+
 const SELECT = `SELECT id, kind, account_id AS accountId, to_account_id AS toAccountId, amount_cents AS cents,
-  date, value_date AS valueDate, description, category_id AS categoryId, note, source FROM transactions`;
+  date, value_date AS valueDate, description, category_id AS categoryId, note, source, pending FROM transactions`;
 
 export function createTransactionsRepository(
   db: Pick<SQLiteDatabase, 'getAllAsync' | 'getFirstAsync' | 'runAsync' | 'withTransactionAsync'>,
@@ -60,12 +64,13 @@ export function createTransactionsRepository(
     transaction.categoryId,
     transaction.note,
     transaction.source,
+    transaction.pending ? 1 : 0,
   ];
 
   async function add(transaction: NewTransaction): Promise<number> {
     const { lastInsertRowId } = await db.runAsync(
       `INSERT INTO transactions (kind, account_id, to_account_id, amount_cents, date, value_date, description,
-         category_id, note, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         category_id, note, source, pending) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ...valuesOf(transaction),
     );
     return lastInsertRowId;
@@ -74,7 +79,7 @@ export function createTransactionsRepository(
   async function update(transaction: Transaction): Promise<void> {
     await db.runAsync(
       `UPDATE transactions SET kind = ?, account_id = ?, to_account_id = ?, amount_cents = ?, date = ?,
-         value_date = ?, description = ?, category_id = ?, note = ?, source = ? WHERE id = ?`,
+         value_date = ?, description = ?, category_id = ?, note = ?, source = ?, pending = ? WHERE id = ?`,
       ...valuesOf(transaction),
       transaction.id,
     );
@@ -134,8 +139,13 @@ export function createTransactionsRepository(
       entries: ImportEntry[],
       openingChanges: OpeningChange[],
       confirmedOn: IsoDate,
+      pending: PendingChanges = { add: [], remove: [] },
     ): Promise<void> {
       await db.withTransactionAsync(async () => {
+        for (const id of pending.remove) {
+          await db.runAsync('DELETE FROM transactions WHERE id = ? AND pending = 1', id);
+        }
+        for (const transaction of pending.add) await add({ ...transaction, pending: true });
         for (const { key, original, transaction } of entries) {
           let id: number;
           if ('id' in transaction) {
