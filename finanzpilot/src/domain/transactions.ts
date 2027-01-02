@@ -99,19 +99,3 @@ export function expensesByCategory(
 export function inMonth<T extends { date: IsoDate }>(items: T[], month: string): T[] {
   return items.filter(({ date }) => date.startsWith(month));
 }
-
-/**
- * So lernt die App: Was zuletzt für einen Namen galt, gilt wieder.
- * Erwartet die Buchungen neueste zuerst.
- */
-export function learnCategories(transactions: NewTransaction[], categories: Category[]) {
-  const kinds = new Map(categories.map(({ id, kind }) => [id, kind]));
-  const learned = new Map<string, string>();
-  for (const { kind, description, categoryId } of transactions) {
-    const group = categoryKindOf(kind);
-    const key = `${group}|${description.toLowerCase()}`;
-    if (categoryId && kinds.get(categoryId) === group && !learned.has(key)) learned.set(key, categoryId);
-  }
-  return (kind: Category['kind'], description: string): string | null =>
-    learned.get(`${kind}|${description.toLowerCase()}`) ?? null;
-}

@@ -2,11 +2,11 @@ import type { ImportEntry, ImportRecord, OpeningChange } from '@/database/transa
 import type { Account } from '@/domain/accounts';
 import type { Category } from '@/domain/categories';
 import { daysBetween, type IsoDate } from '@/domain/date';
-import { findMerchant } from '@/domain/merchants';
+import { createCategorizer, type CategoryRule } from '@/domain/categorize';
+import { findStatementMerchant } from '@/domain/merchants';
 import {
   balanceOf,
   effectOn,
-  learnCategories,
   type NewTransaction,
   type Transaction,
 } from '@/domain/transactions';
@@ -37,6 +37,7 @@ type PlanInput = {
   statement: Statement;
   accounts: Account[];
   categories: Category[];
+  rules: CategoryRule[];
   transactions: Transaction[];
   imports: ImportRecord[];
 };
@@ -49,12 +50,14 @@ const MAX_DESCRIPTION = 80;
 const cardSettlement = /(kredit|visa|master)\s?-?(karten?|card)?.{0,20}abrechnung|abrechnung.{0,20}(kreditkarte|visa|mastercard)/i;
 const cardPayment = /abrechnung|ausgleich|einzug|einzahlung|lastschrift/i;
 const refund = /erstattung|r[üu]ckzahlung|r[üu]cklastschrift|retoure|refund|storno|r[üu]ckbuchung/i;
-const salary = /\b(lohn|gehalt|bez[üu]ge)\b/i;
+/** Hinter PayPal steckt der eigentliche Händler im Verwendungszweck. */
+const paypalMerchant = /ihr einkauf bei\s+([^,;]+)/i;
 
 function describe({ counterparty, purpose }: StatementRow): string {
   // Commerzbank schreibt "REWE SAGT DANKE//Berlin/DE 2026-12-30…" in ein einziges Feld.
-  const text = shorten(counterparty || purpose.split('//')[0]);
-  return findMerchant([text])?.name ?? (text || 'Ohne Beschreibung');
+  const viaPaypal = /paypal/i.test(counterparty) ? paypalMerchant.exec(purpose)?.[1] : undefined;
+  const text = shorten(viaPaypal || counterparty || purpose.split('//')[0]);
+  return findStatementMerchant([text])?.name ?? (text || 'Ohne Beschreibung');
 }
 
 function shorten(text: string): string {
@@ -85,7 +88,7 @@ function groupByAmount(transactions: Transaction[]) {
 }
 
 export function planImport(input: PlanInput): ImportPlan {
-  const { account, statement, accounts, categories, transactions, imports } = input;
+  const { account, statement, accounts, transactions, imports } = input;
   const imported = new Map(
     imports.filter(({ accountId }) => accountId === account.id).map((item) => [item.key, item.transactionId]),
   );
@@ -95,7 +98,7 @@ export function planImport(input: PlanInput): ImportPlan {
   // Eine Buchung kann je Datei nur zu einer Zeile gehören.
   const taken = new Set(rows.flatMap(({ key }) => imported.get(key) ?? []));
   const byAmount = groupByAmount(transactions);
-  const learned = learnCategories(transactions, categories);
+  const categorize = createCategorizer(input);
 
   function findMatch(row: StatementRow, days: number, accept: (transaction: Transaction) => boolean) {
     return (byAmount.get(Math.abs(row.cents)) ?? [])
@@ -107,13 +110,6 @@ export function planImport(input: PlanInput): ImportPlan {
           accept(transaction),
       )
       .sort((a, b) => daysBetween(a.date, row.date) - daysBetween(b.date, row.date))[0];
-  }
-
-  function suggestCategory(description: string, kind: 'expense' | 'income', row: StatementRow) {
-    const known = learned(kind, description);
-    if (known) return known;
-    if (kind === 'income') return salary.test(row.purpose) ? 'salary' : null;
-    return findMerchant([row.counterparty, row.purpose])?.categoryId ?? null;
   }
 
   function draft(row: StatementRow): NewTransaction {
@@ -129,7 +125,12 @@ export function planImport(input: PlanInput): ImportPlan {
       date: row.date,
       valueDate: row.valueDate,
       description,
-      categoryId: suggestCategory(description, kind === 'income' ? 'income' : 'expense', row),
+      categoryId:
+        categorize(
+          kind === 'income' ? 'income' : 'expense',
+          description,
+          `${row.counterparty} ${row.purpose}`,
+        )?.categoryId ?? null,
       note: null,
       source: 'csv',
     };

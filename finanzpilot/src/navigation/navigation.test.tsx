@@ -213,4 +213,44 @@ describe('Haushaltsbuch', () => {
     await press('Datei auswählen');
     expect(await screen.findByText(/fehlen Spalten für Datum und Betrag/)).toBeTruthy();
   });
+
+  it('merkt sich eine Regel und ordnet ältere Buchungen mit ein', async () => {
+    await open('/');
+    await setUp();
+    const book = async (name: string) => {
+      await act(async () => router.push('/buchung'));
+      await type('Beschreibung', name);
+      await type('Betrag in Euro', '5');
+    };
+    await book('Kiosk Eck 12');
+    await press('Speichern');
+    await waitFor(() => expect(screen.queryByLabelText('Betrag in Euro')).toBeNull());
+    await book('Kiosk Eck 34');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Lebensmittel' }));
+    await fireEvent(screen.getByLabelText(/Regel merken: „kiosk eck“/), 'valueChange', true);
+    await press('Speichern');
+    await waitFor(() => expect(screen.queryByLabelText('Betrag in Euro')).toBeNull());
+    expect((await screen.findAllByText(/Lebensmittel/)).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/Kategorie prüfen/)).toBeNull();
+  });
+
+  it('plant eine wiederkehrende Zahlung und findet die Buchung dazu', async () => {
+    await open('/');
+    await setUp();
+    await act(async () => router.push('/dauerzahlung'));
+    await type('Name', 'Netflix');
+    await type('Betrag in Euro', '12,99');
+    await press('Speichern');
+    await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull());
+    await act(async () => router.push({ pathname: '/dauerzahlung', params: { id: '1' } }));
+    const [bookNow] = (await screen.findAllByRole('button', { name: 'Buchung eintragen' })).reverse();
+    await fireEvent.press(bookNow);
+    expect(await screen.findByLabelText('Beschreibung')).toHaveProp('value', 'Netflix');
+    await type('Betrag in Euro', '15,99');
+    await press('Speichern');
+    expect(await screen.findByText('Betrag geändert')).toBeTruthy();
+    await press('Neuen Betrag übernehmen');
+    await waitFor(() => expect(screen.queryByText('Betrag geändert')).toBeNull());
+    expect(screen.getByText(/Gebucht: 15,99/)).toBeTruthy();
+  });
 });

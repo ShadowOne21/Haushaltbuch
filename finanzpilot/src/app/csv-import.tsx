@@ -4,7 +4,8 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAction } from '@/bookkeeping/use-action';
-import { useLedger, type Ledger } from '@/bookkeeping/use-ledger';
+import { useAutomation, type Automation } from '@/bookkeeping/use-automation';
+import type { Ledger } from '@/bookkeeping/use-ledger';
 import { Amount } from '@/components/amount';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -37,7 +38,7 @@ type Picked = { statement: Statement; imports: ImportRecord[] };
 export default function CsvImportScreen() {
   const { accountId } = useLocalSearchParams<{ accountId: string }>();
   const { session } = useSession();
-  const { ledger, failed } = useLedger();
+  const { automation: ledger, failed } = useAutomation();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -84,7 +85,7 @@ export default function CsvImportScreen() {
   );
 }
 
-type PreviewProps = { ledger: Ledger; account: Account; picked: Picked; onOtherFile: () => void };
+type PreviewProps = { ledger: Automation; account: Account; picked: Picked; onOtherFile: () => void };
 
 function Preview({ ledger, account, picked: { statement, imports }, onOtherFile }: PreviewProps) {
   const { session } = useSession();

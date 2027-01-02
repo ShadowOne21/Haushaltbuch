@@ -44,7 +44,7 @@ export function createCategoriesRepository(
 
     /**
      * Buchungen einer Unterkategorie wandern in die Hauptkategorie. Wird eine
-     * Hauptkategorie gelöscht, sind ihre Buchungen wieder zu prüfen.
+     * Hauptkategorie gelöscht, sind ihre Buchungen wieder zu prüfen und ihre Regeln entfallen.
      */
     async remove({ id, parentId, builtIn }: Category): Promise<void> {
       if (builtIn) throw new Error('Mitgelieferte Kategorien lassen sich nicht löschen.');
@@ -56,6 +56,23 @@ export function createCategoriesRepository(
           id,
           id,
         );
+        await db.runAsync(
+          `UPDATE recurring_rules SET category_id = ?
+           WHERE category_id = ? OR category_id IN (SELECT id FROM categories WHERE parent_id = ?)`,
+          parentId,
+          id,
+          id,
+        );
+        if (parentId) {
+          await db.runAsync('UPDATE category_rules SET category_id = ? WHERE category_id = ?', parentId, id);
+        } else {
+          await db.runAsync(
+            `DELETE FROM category_rules
+             WHERE category_id = ? OR category_id IN (SELECT id FROM categories WHERE parent_id = ?)`,
+            id,
+            id,
+          );
+        }
         await db.runAsync('DELETE FROM categories WHERE parent_id = ?', id);
         await db.runAsync('DELETE FROM categories WHERE id = ?', id);
       });

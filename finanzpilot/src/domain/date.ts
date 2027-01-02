@@ -36,6 +36,18 @@ export function formatMonth(month: string): string {
   return `${monthNames[index - 1]} ${year}`;
 }
 
+export function addDays(date: IsoDate, days: number): IsoDate {
+  return new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Der 31. wird in kürzeren Monaten zum letzten Tag. */
+export function addMonths(date: IsoDate, months: number): IsoDate {
+  const month = shiftMonth(monthOf(date), months);
+  const [year, index] = month.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  return `${month}-${String(Math.min(Number(date.slice(8)), lastDay)).padStart(2, '0')}`;
+}
+
 export function daysBetween(a: IsoDate, b: IsoDate): number {
   return Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
 }
